@@ -35,7 +35,9 @@ schema Dragonfly:
 
 schema DragonflydbIoV1alpha1DragonflySpec:
     r"""
-    DragonflySpec defines the desired state of Dragonfly
+    DragonflySpec defines the desired state of Dragonfly.
+    An empty podManagementPolicy is treated as OrderedReady, so updates to an
+    existing instance are still accepted when the field was left unset.
 
     Attributes
     ----------
@@ -43,12 +45,16 @@ schema DragonflydbIoV1alpha1DragonflySpec:
         acl from secret
     additionalContainers : [DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0], default is Undefined, optional
         (Optional) Additional containers to add to dragonflycluster. Replace container on name collision.
+    additionalVolumeMounts : [DragonflydbIoV1alpha1DragonflySpecAdditionalVolumeMountsItems0], default is Undefined, optional
+        (Optional) Additional volume mounts to add to the Dragonfly main container.
+        Pair with additionalVolumes to mount an extra volume — e.g. back the snapshot
+        dir with an emptyDir. Replace mount on name collision.
     additionalVolumes : [DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0], default is Undefined, optional
         (Optional) Additional volumes to add to dragonflycluster. Replace volume on name collision.
     affinity : DragonflydbIoV1alpha1DragonflySpecAffinity, default is Undefined, optional
         affinity
     annotations : {str:str}, default is Undefined, optional
-        (Optional) Annotations to add to the Dragonfly pods.
+        Deprecated: use spec.podMetadata.annotations instead.
     args : [str], default is Undefined, optional
         (Optional) Dragonfly container args to pass to the container
         Refer to the Dragonfly documentation for the list of supported args
@@ -56,6 +62,12 @@ schema DragonflydbIoV1alpha1DragonflySpec:
         authentication
     containerSecurityContext : DragonflydbIoV1alpha1DragonflySpecContainerSecurityContext, default is Undefined, optional
         container security context
+    customLivenessProbeConfigMap : DragonflydbIoV1alpha1DragonflySpecCustomLivenessProbeConfigMap, default is Undefined, optional
+        custom liveness probe config map
+    customReadinessProbeConfigMap : DragonflydbIoV1alpha1DragonflySpecCustomReadinessProbeConfigMap, default is Undefined, optional
+        custom readiness probe config map
+    customStartupProbeConfigMap : DragonflydbIoV1alpha1DragonflySpecCustomStartupProbeConfigMap, default is Undefined, optional
+        custom startup probe config map
     enableReplicationReadinessGate : bool, default is Undefined, optional
         (Optional) When enabled, adds a custom readiness gate to pods that prevents
         them from being considered Ready until replication is fully synced.
@@ -72,19 +84,27 @@ schema DragonflydbIoV1alpha1DragonflySpec:
     initContainers : [DragonflydbIoV1alpha1DragonflySpecInitContainersItems0], default is Undefined, optional
         (Optional) Dragonfly pod init containers
     labels : {str:str}, default is Undefined, optional
-        (Optional) Labels to add to the Dragonfly pods.
+        Deprecated: use spec.podMetadata.labels instead.
     memcachedPort : int, default is Undefined, optional
         (Optional) Dragonfly memcached port
-    networkPolicyEnabled : bool, default is True, optional
-        (Optional) Whether to create a NetworkPolicy for this Dragonfly instance.
-        The NetworkPolicy restricts admin port access to operator and peer pods only.
-        Defaults to true.
     nodeSelector : {str:str}, default is Undefined, optional
         (Optional) Dragonfly pod node selector
     ownedObjectsMetadata : DragonflydbIoV1alpha1DragonflySpecOwnedObjectsMetadata, default is Undefined, optional
         owned objects metadata
     pdb : DragonflydbIoV1alpha1DragonflySpecPdb, default is Undefined, optional
         pdb
+    persistentVolumeClaimRetentionPolicy : DragonflydbIoV1alpha1DragonflySpecPersistentVolumeClaimRetentionPolicy, default is Undefined, optional
+        persistent volume claim retention policy
+    podManagementPolicy : str, default is Undefined, optional
+        (Optional) podManagementPolicy of the Dragonfly StatefulSet.
+        OrderedReady (default) starts and stops pods one at a time, in order.
+        Parallel starts and stops pods at the same time, so a pod that cannot
+        schedule does not block the rest of the instance from starting.
+        This field is immutable. The API server rejects a change, and the
+        operator leaves the existing StatefulSet policy in place. Delete and
+        recreate the Dragonfly instance to change it.
+    podMetadata : DragonflydbIoV1alpha1DragonflySpecPodMetadata, default is Undefined, optional
+        pod metadata
     podSecurityContext : DragonflydbIoV1alpha1DragonflySpecPodSecurityContext, default is Undefined, optional
         pod security context
     priorityClassName : str, default is Undefined, optional
@@ -101,6 +121,10 @@ schema DragonflydbIoV1alpha1DragonflySpec:
         (Optional) Skip Assigning FileSystem Group. Required for platforms such as Openshift that require IDs to not be set, as it injects a fixed randomized ID per namespace into all pods.
     snapshot : DragonflydbIoV1alpha1DragonflySpecSnapshot, default is Undefined, optional
         snapshot
+    terminationGracePeriodSeconds : int, default is Undefined, optional
+        (Optional) Duration in seconds the Dragonfly pod needs to terminate gracefully.
+        Raise it when the shutdown snapshot of a large dataset needs more than the
+        Kubernetes default of 30 seconds. Defaults to the Kubernetes default when unset.
     tiering : DragonflydbIoV1alpha1DragonflySpecTiering, default is Undefined, optional
         tiering
     tlsSecretRef : DragonflydbIoV1alpha1DragonflySpecTLSSecretRef, default is Undefined, optional
@@ -112,12 +136,16 @@ schema DragonflydbIoV1alpha1DragonflySpec:
     """
     aclFromSecret?: DragonflydbIoV1alpha1DragonflySpecACLFromSecret
     additionalContainers?: [DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0]
+    additionalVolumeMounts?: [DragonflydbIoV1alpha1DragonflySpecAdditionalVolumeMountsItems0]
     additionalVolumes?: [DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0]
     affinity?: DragonflydbIoV1alpha1DragonflySpecAffinity
     annotations?: {str:str}
     args?: [str]
     authentication?: DragonflydbIoV1alpha1DragonflySpecAuthentication
     containerSecurityContext?: DragonflydbIoV1alpha1DragonflySpecContainerSecurityContext
+    customLivenessProbeConfigMap?: DragonflydbIoV1alpha1DragonflySpecCustomLivenessProbeConfigMap
+    customReadinessProbeConfigMap?: DragonflydbIoV1alpha1DragonflySpecCustomReadinessProbeConfigMap
+    customStartupProbeConfigMap?: DragonflydbIoV1alpha1DragonflySpecCustomStartupProbeConfigMap
     enableReplicationReadinessGate?: bool
     env?: [DragonflydbIoV1alpha1DragonflySpecEnvItems0]
     image?: str
@@ -126,10 +154,12 @@ schema DragonflydbIoV1alpha1DragonflySpec:
     initContainers?: [DragonflydbIoV1alpha1DragonflySpecInitContainersItems0]
     labels?: {str:str}
     memcachedPort?: int
-    networkPolicyEnabled?: bool = True
     nodeSelector?: {str:str}
     ownedObjectsMetadata?: DragonflydbIoV1alpha1DragonflySpecOwnedObjectsMetadata
     pdb?: DragonflydbIoV1alpha1DragonflySpecPdb
+    persistentVolumeClaimRetentionPolicy?: DragonflydbIoV1alpha1DragonflySpecPersistentVolumeClaimRetentionPolicy
+    podManagementPolicy?: "OrderedReady" | "Parallel"
+    podMetadata?: DragonflydbIoV1alpha1DragonflySpecPodMetadata
     podSecurityContext?: DragonflydbIoV1alpha1DragonflySpecPodSecurityContext
     priorityClassName?: str
     replicas?: int
@@ -138,10 +168,14 @@ schema DragonflydbIoV1alpha1DragonflySpec:
     serviceSpec?: DragonflydbIoV1alpha1DragonflySpecServiceSpec
     skipFSGroup?: bool
     snapshot?: DragonflydbIoV1alpha1DragonflySpecSnapshot
+    terminationGracePeriodSeconds?: int
     tiering?: DragonflydbIoV1alpha1DragonflySpecTiering
     tlsSecretRef?: DragonflydbIoV1alpha1DragonflySpecTLSSecretRef
     tolerations?: [DragonflydbIoV1alpha1DragonflySpecTolerationsItems0]
     topologySpreadConstraints?: [DragonflydbIoV1alpha1DragonflySpecTopologySpreadConstraintsItems0]
+
+    check:
+        terminationGracePeriodSeconds >= 0 if terminationGracePeriodSeconds not in [None, Undefined]
 
 schema DragonflydbIoV1alpha1DragonflySpecACLFromSecret:
     r"""
@@ -194,8 +228,8 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0:
         Cannot be updated.
     envFrom : [DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0EnvFromItems0], default is Undefined, optional
         List of sources to populate environment variables in the container.
-        The keys defined within a source must be a C_IDENTIFIER. All invalid keys
-        will be reported as an event when the container is starting. When a key exists in multiple
+        The keys defined within a source may consist of any printable ASCII characters except '='.
+        When a key exists in multiple
         sources, the value associated with the last source will take precedence.
         Values defined by an Env with a duplicate key will take precedence.
         Cannot be updated.
@@ -230,14 +264,15 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0:
         readiness probe
     resizePolicy : [DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0ResizePolicyItems0], default is Undefined, optional
         Resources resize policy for the container.
+        This field cannot be set on ephemeral containers.
     resources : DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0Resources, default is Undefined, optional
         resources
     restartPolicy : str, default is Undefined, optional
         RestartPolicy defines the restart behavior of individual containers in a pod.
-        This field may only be set for init containers, and the only allowed value is "Always".
-        For non-init containers or when this field is not specified,
+        This overrides the pod-level restart policy. When this field is not specified,
         the restart behavior is defined by the Pod's restart policy and the container type.
-        Setting the RestartPolicy as "Always" for the init container will have the following effect:
+        Additionally, setting the RestartPolicy as "Always" for the init container will
+        have the following effect:
         this init container will be continually restarted on
         exit until all regular containers have terminated. Once all regular
         containers have completed, all init containers with restartPolicy "Always"
@@ -248,6 +283,18 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0:
         container. Instead, the next init container starts immediately after this
         init container is started, or after any startupProbe has successfully
         completed.
+    restartPolicyRules : [DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0RestartPolicyRulesItems0], default is Undefined, optional
+        Represents a list of rules to be checked to determine if the
+        container should be restarted on exit. The rules are evaluated in
+        order. Once a rule matches a container exit condition, the remaining
+        rules are ignored. If no rule matches the container exit condition,
+        the Container-level restart policy determines the whether the container
+        is restarted or not. Constraints on the rules:
+        - At most 20 rules are allowed.
+        - Rules can have the same action.
+        - Identical rules are not forbidden in validations.
+        When rules are specified, container MUST set RestartPolicy explicitly
+        even it if matches the Pod's RestartPolicy.
     securityContext : DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0SecurityContext, default is Undefined, optional
         security context
     startupProbe : DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0StartupProbe, default is Undefined, optional
@@ -309,6 +356,7 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0:
     resizePolicy?: [DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0ResizePolicyItems0]
     resources?: DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0Resources
     restartPolicy?: str
+    restartPolicyRules?: [DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0RestartPolicyRulesItems0]
     securityContext?: DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0SecurityContext
     startupProbe?: DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0StartupProbe
     stdin?: bool
@@ -322,14 +370,15 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0:
 
 schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0EnvFromItems0:
     r"""
-    EnvFromSource represents the source of a set of ConfigMaps
+    EnvFromSource represents the source of a set of ConfigMaps or Secrets
 
     Attributes
     ----------
     configMapRef : DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0EnvFromItems0ConfigMapRef, default is Undefined, optional
         config map ref
     prefix : str, default is Undefined, optional
-        An optional identifier to prepend to each key in the ConfigMap. Must be a C_IDENTIFIER.
+        Optional text to prepend to the name of each environment variable.
+        May consist of any printable ASCII characters except '='.
     secretRef : DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0EnvFromItems0SecretRef, default is Undefined, optional
         secret ref
     """
@@ -380,7 +429,8 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0EnvItems0:
     Attributes
     ----------
     name : str, default is Undefined, required
-        Name of the environment variable. Must be a C_IDENTIFIER.
+        Name of the environment variable.
+        May consist of any printable ASCII characters except '='.
     value : str, default is Undefined, optional
         Variable references $(VAR_NAME) are expanded
         using the previously defined environment variables in the container and
@@ -409,6 +459,8 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0EnvItems0Valu
         config map key ref
     fieldRef : DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0EnvItems0ValueFromFieldRef, default is Undefined, optional
         field ref
+    fileKeyRef : DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0EnvItems0ValueFromFileKeyRef, default is Undefined, optional
+        file key ref
     resourceFieldRef : DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0EnvItems0ValueFromResourceFieldRef, default is Undefined, optional
         resource field ref
     secretKeyRef : DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0EnvItems0ValueFromSecretKeyRef, default is Undefined, optional
@@ -416,6 +468,7 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0EnvItems0Valu
     """
     configMapKeyRef?: DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0EnvItems0ValueFromConfigMapKeyRef
     fieldRef?: DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0EnvItems0ValueFromFieldRef
+    fileKeyRef?: DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0EnvItems0ValueFromFileKeyRef
     resourceFieldRef?: DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0EnvItems0ValueFromResourceFieldRef
     secretKeyRef?: DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0EnvItems0ValueFromSecretKeyRef
 
@@ -426,7 +479,8 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0EnvItems0Valu
     Attributes
     ----------
     key : str, default is Undefined, required
-        The key to select.
+        The key to select from the ConfigMap's Data field.
+        Keys in the BinaryData field are not currently propagated to container env vars.
     name : str, default is Undefined, optional
         Name of the referent.
         This field is effectively required, but due to backwards compatibility is
@@ -455,6 +509,38 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0EnvItems0Valu
     """
     apiVersion?: str
     fieldPath: str
+
+schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0EnvItems0ValueFromFileKeyRef:
+    r"""
+    FileKeyRef selects a key of the env file.
+    Requires the EnvFiles feature gate to be enabled.
+
+    Attributes
+    ----------
+    key : str, default is Undefined, required
+        The key within the env file. An invalid key will prevent the pod from starting.
+        The keys defined within a source may consist of any printable ASCII characters except '='.
+        During Alpha stage of the EnvFiles feature gate, the key size is limited to 128 characters.
+    optional : bool, default is Undefined, optional
+        Specify whether the file or its key must be defined. If the file or key
+        does not exist, then the env var is not published.
+        If optional is set to true and the specified key does not exist,
+        the environment variable will not be set in the Pod's containers.
+
+        If optional is set to false and the specified key does not exist,
+        an error will be returned during Pod creation.
+    path : str, default is Undefined, required
+        The path within the volume from which to select the file.
+        Must be relative and may not contain the '..' path or start with '..'.
+    volumeName : str, default is Undefined, required
+        The name of the volume mount containing the env file.
+    """
+    key: str
+
+    optional?: bool = False
+    path: str
+
+    volumeName: str
 
 schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0EnvItems0ValueFromResourceFieldRef:
     r"""
@@ -510,9 +596,14 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0Lifecycle:
         post start
     preStop : DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0LifecyclePreStop, default is Undefined, optional
         pre stop
+    stopSignal : str, default is Undefined, optional
+        StopSignal defines which signal will be sent to a container when it is being stopped.
+        If not specified, the default is defined by the container runtime in use.
+        StopSignal can only be set for Pods with a non-empty .spec.os.name
     """
     postStart?: DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0LifecyclePostStart
     preStop?: DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0LifecyclePreStop
+    stopSignal?: str
 
 schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0LifecyclePostStart:
     r"""
@@ -569,6 +660,9 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0LifecyclePost
         Name or number of the port to access on the container.
         Number must be in the range 1 to 65535.
         Name must be an IANA_SVC_NAME.
+    $protocol : str, default is Undefined, optional
+        Protocol selects the wire protocol for the probe connection.
+        Nil defaults to HTTP/1.1.
     scheme : str, default is Undefined, optional
         Scheme to use for connecting to the host.
         Defaults to HTTP.
@@ -578,6 +672,7 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0LifecyclePost
     path?: str
     port: int | str
 
+    $protocol?: str
     scheme?: str
 
 schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0LifecyclePostStartHTTPGetHTTPHeadersItems0:
@@ -685,6 +780,9 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0LifecyclePreS
         Name or number of the port to access on the container.
         Number must be in the range 1 to 65535.
         Name must be an IANA_SVC_NAME.
+    $protocol : str, default is Undefined, optional
+        Protocol selects the wire protocol for the probe connection.
+        Nil defaults to HTTP/1.1.
     scheme : str, default is Undefined, optional
         Scheme to use for connecting to the host.
         Defaults to HTTP.
@@ -694,6 +792,7 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0LifecyclePreS
     path?: str
     port: int | str
 
+    $protocol?: str
     scheme?: str
 
 schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0LifecyclePreStopHTTPGetHTTPHeadersItems0:
@@ -818,6 +917,11 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0LivenessProbe
 
     Attributes
     ----------
+    mode : str, default is Undefined, optional
+        mode specifies the connection mode for the gRPC health probe.
+        Set to "TLS" to use TLS without certificate verification.
+        Set to "Plaintext" to use a plaintext (insecure) connection explicitly.
+        If not specified, the probe uses a plaintext (insecure) connection.
     port : int, default is Undefined, required
         Port number of the gRPC service. Number must be in the range 1 to 65535.
     service : str, default is Undefined, optional
@@ -826,6 +930,7 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0LivenessProbe
 
         If this is not specified, the default behavior is defined by gRPC.
     """
+    mode?: str
     port: int
 
     service?: str = ""
@@ -847,6 +952,9 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0LivenessProbe
         Name or number of the port to access on the container.
         Number must be in the range 1 to 65535.
         Name must be an IANA_SVC_NAME.
+    $protocol : str, default is Undefined, optional
+        Protocol selects the wire protocol for the probe connection.
+        Nil defaults to HTTP/1.1.
     scheme : str, default is Undefined, optional
         Scheme to use for connecting to the host.
         Defaults to HTTP.
@@ -856,6 +964,7 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0LivenessProbe
     path?: str
     port: int | str
 
+    $protocol?: str
     scheme?: str
 
 schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0LivenessProbeHTTPGetHTTPHeadersItems0:
@@ -998,6 +1107,11 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0ReadinessProb
 
     Attributes
     ----------
+    mode : str, default is Undefined, optional
+        mode specifies the connection mode for the gRPC health probe.
+        Set to "TLS" to use TLS without certificate verification.
+        Set to "Plaintext" to use a plaintext (insecure) connection explicitly.
+        If not specified, the probe uses a plaintext (insecure) connection.
     port : int, default is Undefined, required
         Port number of the gRPC service. Number must be in the range 1 to 65535.
     service : str, default is Undefined, optional
@@ -1006,6 +1120,7 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0ReadinessProb
 
         If this is not specified, the default behavior is defined by gRPC.
     """
+    mode?: str
     port: int
 
     service?: str = ""
@@ -1027,6 +1142,9 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0ReadinessProb
         Name or number of the port to access on the container.
         Number must be in the range 1 to 65535.
         Name must be an IANA_SVC_NAME.
+    $protocol : str, default is Undefined, optional
+        Protocol selects the wire protocol for the probe connection.
+        Nil defaults to HTTP/1.1.
     scheme : str, default is Undefined, optional
         Scheme to use for connecting to the host.
         Defaults to HTTP.
@@ -1036,6 +1154,7 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0ReadinessProb
     path?: str
     port: int | str
 
+    $protocol?: str
     scheme?: str
 
 schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0ReadinessProbeHTTPGetHTTPHeadersItems0:
@@ -1099,7 +1218,7 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0Resources:
         Claims lists the names of resources, defined in spec.resourceClaims,
         that are used by this container.
 
-        This is an alpha field and requires enabling the
+        This field depends on the
         DynamicResourceAllocation feature gate.
 
         This field is immutable. It can only be set for containers.
@@ -1139,6 +1258,44 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0ResourcesClai
 
     request?: str
 
+schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0RestartPolicyRulesItems0:
+    r"""
+    ContainerRestartRule describes how a container exit is handled.
+
+    Attributes
+    ----------
+    action : str, default is Undefined, required
+        Specifies the action taken on a container exit if the requirements
+        are satisfied. The only possible value is "Restart" to restart the
+        container.
+    exitCodes : DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0RestartPolicyRulesItems0ExitCodes, default is Undefined, optional
+        exit codes
+    """
+    action: str
+
+    exitCodes?: DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0RestartPolicyRulesItems0ExitCodes
+
+schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0RestartPolicyRulesItems0ExitCodes:
+    r"""
+    Represents the exit codes to check on container exits.
+
+    Attributes
+    ----------
+    operator : str, default is Undefined, required
+        Represents the relationship between the container exit code(s) and the
+        specified values. Possible values are:
+        - In: the requirement is satisfied if the container exit code is in the
+          set of specified values.
+        - NotIn: the requirement is satisfied if the container exit code is
+          not in the set of specified values.
+    values : [int], default is Undefined, optional
+        Specifies the set of values to check for container exit codes.
+        At most 255 elements are allowed.
+    """
+    operator: str
+
+    values?: [int]
+
 schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0SecurityContext:
     r"""
     SecurityContext defines the security options the container should be run with.
@@ -1168,7 +1325,6 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0SecurityConte
         procMount denotes the type of proc mount to use for the containers.
         The default value is Default which uses the container runtime defaults for
         readonly paths and masked paths.
-        This requires the ProcMountType feature flag to be enabled.
         Note that this field cannot be set when spec.os.name is windows.
     readOnlyRootFilesystem : bool, default is Undefined, optional
         Whether this container has a read-only root filesystem.
@@ -1412,6 +1568,11 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0StartupProbeG
 
     Attributes
     ----------
+    mode : str, default is Undefined, optional
+        mode specifies the connection mode for the gRPC health probe.
+        Set to "TLS" to use TLS without certificate verification.
+        Set to "Plaintext" to use a plaintext (insecure) connection explicitly.
+        If not specified, the probe uses a plaintext (insecure) connection.
     port : int, default is Undefined, required
         Port number of the gRPC service. Number must be in the range 1 to 65535.
     service : str, default is Undefined, optional
@@ -1420,6 +1581,7 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0StartupProbeG
 
         If this is not specified, the default behavior is defined by gRPC.
     """
+    mode?: str
     port: int
 
     service?: str = ""
@@ -1441,6 +1603,9 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0StartupProbeH
         Name or number of the port to access on the container.
         Number must be in the range 1 to 65535.
         Name must be an IANA_SVC_NAME.
+    $protocol : str, default is Undefined, optional
+        Protocol selects the wire protocol for the probe connection.
+        Nil defaults to HTTP/1.1.
     scheme : str, default is Undefined, optional
         Scheme to use for connecting to the host.
         Defaults to HTTP.
@@ -1450,6 +1615,7 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0StartupProbeH
     path?: str
     port: int | str
 
+    $protocol?: str
     scheme?: str
 
 schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0StartupProbeHTTPGetHTTPHeadersItems0:
@@ -1505,9 +1671,15 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0VolumeMountsI
 
     Attributes
     ----------
+    bindMountOptions : [str], default is Undefined, optional
+        bindMountOptions is the list of additional bind mount options to apply when
+        mounting this volume into the container. Allowed values are noexec,
+        nodev, and nosuid. These are Linux mount options and have no effect on
+        Windows nodes.
+        This field is not supported with image volumes.
+        This is an alpha field and requires enabling the VolumeBindMountOptions feature gate.
     mountPath : str, default is Undefined, required
-        Path within the container at which the volume should be mounted.  Must
-        not contain ':'.
+        Path within the container at which the volume should be mounted.
     mountPropagation : str, default is Undefined, optional
         mountPropagation determines how mounts are propagated from the host
         to container and the other way around.
@@ -1546,6 +1718,71 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalContainersItems0VolumeMountsI
         Defaults to "" (volume's root).
         SubPathExpr and SubPath are mutually exclusive.
     """
+    bindMountOptions?: [str]
+    mountPath: str
+
+    mountPropagation?: str
+    name: str
+
+    readOnly?: bool
+    recursiveReadOnly?: str
+    subPath?: str
+    subPathExpr?: str
+
+schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumeMountsItems0:
+    r"""
+    VolumeMount describes a mounting of a Volume within a container.
+
+    Attributes
+    ----------
+    bindMountOptions : [str], default is Undefined, optional
+        bindMountOptions is the list of additional bind mount options to apply when
+        mounting this volume into the container. Allowed values are noexec,
+        nodev, and nosuid. These are Linux mount options and have no effect on
+        Windows nodes.
+        This field is not supported with image volumes.
+        This is an alpha field and requires enabling the VolumeBindMountOptions feature gate.
+    mountPath : str, default is Undefined, required
+        Path within the container at which the volume should be mounted.
+    mountPropagation : str, default is Undefined, optional
+        mountPropagation determines how mounts are propagated from the host
+        to container and the other way around.
+        When not set, MountPropagationNone is used.
+        This field is beta in 1.10.
+        When RecursiveReadOnly is set to IfPossible or to Enabled, MountPropagation must be None or unspecified
+        (which defaults to None).
+    name : str, default is Undefined, required
+        This must match the Name of a Volume.
+    readOnly : bool, default is Undefined, optional
+        Mounted read-only if true, read-write otherwise (false or unspecified).
+        Defaults to false.
+    recursiveReadOnly : str, default is Undefined, optional
+        RecursiveReadOnly specifies whether read-only mounts should be handled
+        recursively.
+
+        If ReadOnly is false, this field has no meaning and must be unspecified.
+
+        If ReadOnly is true, and this field is set to Disabled, the mount is not made
+        recursively read-only.  If this field is set to IfPossible, the mount is made
+        recursively read-only, if it is supported by the container runtime.  If this
+        field is set to Enabled, the mount is made recursively read-only if it is
+        supported by the container runtime, otherwise the pod will not be started and
+        an error will be generated to indicate the reason.
+
+        If this field is set to IfPossible or Enabled, MountPropagation must be set to
+        None (or be unspecified, which defaults to None).
+
+        If this field is not specified, it is treated as an equivalent of Disabled.
+    subPath : str, default is Undefined, optional
+        Path within the volume from which the container's volume should be mounted.
+        Defaults to "" (volume's root).
+    subPathExpr : str, default is Undefined, optional
+        Expanded path within the volume from which the container's volume should be mounted.
+        Behaves similarly to SubPath but environment variable references $(VAR_NAME) are expanded using the container's environment.
+        Defaults to "" (volume's root).
+        SubPathExpr and SubPath are mutually exclusive.
+    """
+    bindMountOptions?: [str]
     mountPath: str
 
     mountPropagation?: str
@@ -1854,6 +2091,10 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ConfigMap:
         Directories within the path are not affected by this setting.
         This might be in conflict with other options that affect the file
         mode, like fsGroup, and the result can be other mode bits set.
+    defaultUser : int, default is Undefined, optional
+        defaultUser is Optional: The owner UID of the created files by default.
+        The defaultUser field is only used as a fallback when the item-level user field is unset.
+        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
     items : [DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ConfigMapItemsItems0], default is Undefined, optional
         items if unspecified, each key-value pair in the Data field of the referenced
         ConfigMap will be projected into the volume as a file whose name is the
@@ -1872,6 +2113,7 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ConfigMap:
         optional specify whether the ConfigMap or its keys must be defined
     """
     defaultMode?: int
+    defaultUser?: int
     items?: [DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ConfigMapItemsItems0]
     name?: str = ""
     optional?: bool
@@ -1896,11 +2138,17 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ConfigMapItemsIt
         May not be an absolute path.
         May not contain the path element '..'.
         May not start with the string '..'.
+    user : int, default is Undefined, optional
+        user is Optional: The owner UID of the created file.
+        If specified, the item-level user field takes precedence over defaultUser.
+        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
     """
     key: str
 
     mode?: int
     path: str
+
+    user?: int
 
 schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0Csi:
     r"""
@@ -1965,10 +2213,15 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0DownwardAPI:
         Directories within the path are not affected by this setting.
         This might be in conflict with other options that affect the file
         mode, like fsGroup, and the result can be other mode bits set.
+    defaultUser : int, default is Undefined, optional
+        defaultUser is Optional: The owner UID of the created files by default.
+        The defaultUser field is only used as a fallback when the item-level user field is unset.
+        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
     items : [DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0DownwardAPIItemsItems0], default is Undefined, optional
         Items is a list of downward API volume file
     """
     defaultMode?: int
+    defaultUser?: int
     items?: [DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0DownwardAPIItemsItems0]
 
 schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0DownwardAPIItemsItems0:
@@ -1990,12 +2243,17 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0DownwardAPIItems
         Required: Path is  the relative path name of the file to be created. Must not be absolute or contain the '..' path. Must be utf-8 encoded. The first item of the relative path must not start with '..'
     resourceFieldRef : DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0DownwardAPIItemsItems0ResourceFieldRef, default is Undefined, optional
         resource field ref
+    user : int, default is Undefined, optional
+        user is Optional: The owner UID of the created file.
+        If specified, the item-level user field takes precedence over defaultUser.
+        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
     """
     fieldRef?: DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0DownwardAPIItemsItems0FieldRef
     mode?: int
     path: str
 
     resourceFieldRef?: DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0DownwardAPIItemsItems0ResourceFieldRef
+    user?: int
 
 schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0DownwardAPIItemsItems0FieldRef:
     r"""
@@ -2044,6 +2302,15 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0EmptyDir:
         The default is "" which means to use the node's default medium.
         Must be an empty string (default) or Memory.
         More info: https://kubernetes.io/docs/concepts/storage/volumes#emptydir
+    mode : int, default is Undefined, optional
+        mode specifies the permission bits for the emptyDir directory, in numeric
+        notation (e.g., 0755, 01777). Must be a value between 0000 and 01777.
+        If not specified, defaults to 0777.
+        This might be in conflict with other options that affect the file
+        mode, like fsGroup. If fsGroup is specified, the fsGroup permissions
+        will override the mode specified here.
+        This field has no effect on Windows.
+        This field is alpha and requires EmptyDirVolumeMode featuregate to be enabled.
     sizeLimit : int | str, default is Undefined, optional
         sizeLimit is the total amount of local storage required for this EmptyDir volume.
         The size limit is also applicable for memory medium.
@@ -2053,6 +2320,7 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0EmptyDir:
         More info: https://kubernetes.io/docs/concepts/storage/volumes#emptydir
     """
     medium?: str
+    mode?: int
     sizeLimit?: int | str
 
     check:
@@ -2155,15 +2423,13 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0EphemeralVolumeC
         volumeAttributesClassName may be used to set the VolumeAttributesClass used by this claim.
         If specified, the CSI driver will create or update the volume with the attributes defined
         in the corresponding VolumeAttributesClass. This has a different purpose than storageClassName,
-        it can be changed after the claim is created. An empty string value means that no VolumeAttributesClass
-        will be applied to the claim but it's not allowed to reset this field to empty string once it is set.
-        If unspecified and the PersistentVolumeClaim is unbound, the default VolumeAttributesClass
-        will be set by the persistentvolume controller if it exists.
+        it can be changed after the claim is created. An empty string or nil value indicates that no
+        VolumeAttributesClass will be applied to the claim. If the claim enters an Infeasible error state,
+        this field can be reset to its previous value (including nil) to cancel the modification.
         If the resource referred to by volumeAttributesClass does not exist, this PersistentVolumeClaim will be
         set to a Pending state, as reflected by the modifyVolumeStatus field, until such as a resource
         exists.
         More info: https://kubernetes.io/docs/concepts/storage/volume-attributes-classes/
-        (Beta) Using this field requires the VolumeAttributesClass feature gate to be enabled (off by default).
     volumeMode : str, default is Undefined, optional
         volumeMode defines what type of volume is required by the claim.
         Value of Filesystem is implied when not included in claim spec.
@@ -2187,8 +2453,8 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0EphemeralVolumeC
     * An existing PVC (PersistentVolumeClaim)
     If the provisioner or an external controller can support the specified data source,
     it will create a new volume based on the contents of the specified data source.
-    When the AnyVolumeDataSource feature gate is enabled, dataSource contents will be copied to dataSourceRef,
-    and dataSourceRef contents will be copied to dataSource when dataSourceRef.namespace is not specified.
+    dataSource contents will be copied to dataSourceRef, and dataSourceRef contents will be
+    copied to dataSource when dataSourceRef.namespace is not specified.
     If the namespace is specified, then dataSourceRef will not be copied to dataSource.
 
     Attributes
@@ -2230,7 +2496,6 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0EphemeralVolumeC
       specified.
     * While dataSource only allows local objects, dataSourceRef allows objects
       in any namespaces.
-    (Beta) Using this field requires the AnyVolumeDataSource feature gate to be enabled.
     (Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.
 
     Attributes
@@ -2258,7 +2523,7 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0EphemeralVolumeC
 schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0EphemeralVolumeClaimTemplateSpecResources:
     r"""
     resources represents the minimum resources the volume should have.
-    If RecoverVolumeExpansionFailure feature is enabled users are allowed to specify resource requirements
+    Users are allowed to specify resource requirements
     that are lower than previous value but must still be higher than capacity recorded in the
     status field of the claim.
     More info: https://kubernetes.io/docs/concepts/storage/persistent-volumes#resources
@@ -2475,13 +2740,11 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0Glusterfs:
     r"""
     glusterfs represents a Glusterfs mount on the host that shares a pod's lifetime.
     Deprecated: Glusterfs is deprecated and the in-tree glusterfs type is no longer supported.
-    More info: https://examples.k8s.io/volumes/glusterfs/README.md
 
     Attributes
     ----------
     endpoints : str, default is Undefined, required
         endpoints is the endpoint name that details Glusterfs topology.
-        More info: https://examples.k8s.io/volumes/glusterfs/README.md#create-a-pod
     path : str, default is Undefined, required
         path is the Glusterfs volume path.
         More info: https://examples.k8s.io/volumes/glusterfs/README.md#create-a-pod
@@ -2532,8 +2795,8 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0Image:
     A failure to resolve or pull the image during pod startup will block containers from starting and may add significant latency. Failures will be retried using normal volume backoff and will be reported on the pod reason and message.
     The types of objects that may be mounted by this volume are defined by the container runtime implementation on a host machine and at minimum must include all valid types supported by the container image field.
     The OCI object gets mounted in a single directory (spec.containers[*].volumeMounts.mountPath) by merging the manifest layers in the same way as for container images.
-    The volume will be mounted read-only (ro) and non-executable files (noexec).
-    Sub path mounts for containers are not supported (spec.containers[*].volumeMounts.subpath).
+    The volume will be mounted read-only (ro).
+    Sub path mounts for containers are not supported (spec.containers[*].volumeMounts.subpath) before 1.33.
     The field spec.securityContext.fsGroupChangePolicy has no effect on this volume type.
 
     Attributes
@@ -2559,7 +2822,7 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0Iscsi:
     r"""
     iscsi represents an ISCSI Disk resource that is attached to a
     kubelet's host machine and then exposed to the pod.
-    More info: https://examples.k8s.io/volumes/iscsi/README.md
+    More info: https://kubernetes.io/docs/concepts/storage/volumes/#iscsi
 
     Attributes
     ----------
@@ -2687,8 +2950,7 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0PortworxVolume:
     r"""
     portworxVolume represents a portworx volume attached and mounted on kubelets host machine.
     Deprecated: PortworxVolume is deprecated. All operations for the in-tree portworxVolume type
-    are redirected to the pxd.portworx.com CSI driver when the CSIMigrationPortworx feature-gate
-    is on.
+    are redirected to the pxd.portworx.com CSI driver.
 
     Attributes
     ----------
@@ -2719,11 +2981,16 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0Projected:
         Directories within the path are not affected by this setting.
         This might be in conflict with other options that affect the file
         mode, like fsGroup, and the result can be other mode bits set.
+    defaultUser : int, default is Undefined, optional
+        defaultUser is Optional: The owner UID of the created files by default.
+        The defaultUser field is only used as a fallback when the item-level user field is unset.
+        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
     sources : [DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSourcesItems0], default is Undefined, optional
         sources is the list of volume projections. Each entry in this list
         handles one source.
     """
     defaultMode?: int
+    defaultUser?: int
     sources?: [DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSourcesItems0]
 
 schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSourcesItems0:
@@ -2739,6 +3006,8 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSources
         config map
     downwardAPI : DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSourcesItems0DownwardAPI, default is Undefined, optional
         downward API
+    podCertificate : DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSourcesItems0PodCertificate, default is Undefined, optional
+        pod certificate
     secret : DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSourcesItems0Secret, default is Undefined, optional
         secret
     serviceAccountToken : DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSourcesItems0ServiceAccountToken, default is Undefined, optional
@@ -2747,6 +3016,7 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSources
     clusterTrustBundle?: DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSourcesItems0ClusterTrustBundle
     configMap?: DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSourcesItems0ConfigMap
     downwardAPI?: DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSourcesItems0DownwardAPI
+    podCertificate?: DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSourcesItems0PodCertificate
     secret?: DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSourcesItems0Secret
     serviceAccountToken?: DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSourcesItems0ServiceAccountToken
 
@@ -2785,6 +3055,10 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSources
         Select all ClusterTrustBundles that match this signer name.
         Mutually-exclusive with name.  The contents of all selected
         ClusterTrustBundles will be unified and deduplicated.
+    user : int, default is Undefined, optional
+        user is Optional: The owner UID of the created file.
+        If specified, the item-level user field takes precedence over defaultUser.
+        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
     """
     labelSelector?: DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSourcesItems0ClusterTrustBundleLabelSelector
     name?: str
@@ -2792,6 +3066,7 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSources
     path: str
 
     signerName?: str
+    user?: int
 
 schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSourcesItems0ClusterTrustBundleLabelSelector:
     r"""
@@ -2883,11 +3158,17 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSources
         May not be an absolute path.
         May not contain the path element '..'.
         May not start with the string '..'.
+    user : int, default is Undefined, optional
+        user is Optional: The owner UID of the created file.
+        If specified, the item-level user field takes precedence over defaultUser.
+        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
     """
     key: str
 
     mode?: int
     path: str
+
+    user?: int
 
 schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSourcesItems0DownwardAPI:
     r"""
@@ -2919,12 +3200,17 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSources
         Required: Path is  the relative path name of the file to be created. Must not be absolute or contain the '..' path. Must be utf-8 encoded. The first item of the relative path must not start with '..'
     resourceFieldRef : DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSourcesItems0DownwardAPIItemsItems0ResourceFieldRef, default is Undefined, optional
         resource field ref
+    user : int, default is Undefined, optional
+        user is Optional: The owner UID of the created file.
+        If specified, the item-level user field takes precedence over defaultUser.
+        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
     """
     fieldRef?: DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSourcesItems0DownwardAPIItemsItems0FieldRef
     mode?: int
     path: str
 
     resourceFieldRef?: DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSourcesItems0DownwardAPIItemsItems0ResourceFieldRef
+    user?: int
 
 schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSourcesItems0DownwardAPIItemsItems0FieldRef:
     r"""
@@ -2960,6 +3246,126 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSources
 
     check:
         _regex_match(str(divisor), r"^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$") if divisor
+
+schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSourcesItems0PodCertificate:
+    r"""
+    Projects an auto-rotating credential bundle (private key and certificate
+    chain) that the pod can use either as a TLS client or server.
+
+    Kubelet generates a private key and uses it to send a
+    PodCertificateRequest to the named signer.  Once the signer approves the
+    request and issues a certificate chain, Kubelet writes the key and
+    certificate chain to the pod filesystem.  The pod does not start until
+    certificates have been issued for each podCertificate projected volume
+    source in its spec.
+
+    Kubelet will begin trying to rotate the certificate at the time indicated
+    by the signer using the PodCertificateRequest.Status.BeginRefreshAt
+    timestamp.
+
+    Kubelet can write a single file, indicated by the credentialBundlePath
+    field, or separate files, indicated by the keyPath and
+    certificateChainPath fields.
+
+    The credential bundle is a single file in PEM format.  The first PEM
+    entry is the private key (in PKCS#8 format), and the remaining PEM
+    entries are the certificate chain issued by the signer (typically,
+    signers will return their certificate chain in leaf-to-root order).
+
+    Prefer using the credential bundle format, since your application code
+    can read it atomically.  If you use keyPath and certificateChainPath,
+    your application must make two separate file reads. If these coincide
+    with a certificate rotation, it is possible that the private key and leaf
+    certificate you read may not correspond to each other.  Your application
+    will need to check for this condition, and re-read until they are
+    consistent.
+
+    The named signer controls chooses the format of the certificate it
+    issues; consult the signer implementation's documentation to learn how to
+    use the certificates it issues.
+
+    Attributes
+    ----------
+    certificateChainPath : str, default is Undefined, optional
+        Write the certificate chain at this path in the projected volume.
+
+        Most applications should use credentialBundlePath.  When using keyPath
+        and certificateChainPath, your application needs to check that the key
+        and leaf certificate are consistent, because it is possible to read the
+        files mid-rotation.
+    credentialBundlePath : str, default is Undefined, optional
+        Write the credential bundle at this path in the projected volume.
+
+        The credential bundle is a single file that contains multiple PEM blocks.
+        The first PEM block is a PRIVATE KEY block, containing a PKCS#8 private
+        key.
+
+        The remaining blocks are CERTIFICATE blocks, containing the issued
+        certificate chain from the signer (leaf and any intermediates).
+
+        Using credentialBundlePath lets your Pod's application code make a single
+        atomic read that retrieves a consistent key and certificate chain.  If you
+        project them to separate files, your application code will need to
+        additionally check that the leaf certificate was issued to the key.
+    keyPath : str, default is Undefined, optional
+        Write the key at this path in the projected volume.
+
+        Most applications should use credentialBundlePath.  When using keyPath
+        and certificateChainPath, your application needs to check that the key
+        and leaf certificate are consistent, because it is possible to read the
+        files mid-rotation.
+    keyType : str, default is Undefined, required
+        The type of keypair Kubelet will generate for the pod.
+
+        Valid values are "RSA3072", "RSA4096", "ECDSAP256", "ECDSAP384",
+        "ECDSAP521", and "ED25519".
+    maxExpirationSeconds : int, default is Undefined, optional
+        maxExpirationSeconds is the maximum lifetime permitted for the
+        certificate.
+
+        Kubelet copies this value verbatim into the PodCertificateRequests it
+        generates for this projection.
+
+        If omitted, kube-apiserver will set it to 86400(24 hours). kube-apiserver
+        will reject values shorter than 3600 (1 hour).  The maximum allowable
+        value is 7862400 (91 days).
+
+        The signer implementation is then free to issue a certificate with any
+        lifetime *shorter* than MaxExpirationSeconds, but no shorter than 3600
+        seconds (1 hour).  This constraint is enforced by kube-apiserver.
+        `kubernetes.io` signers will never issue certificates with a lifetime
+        longer than 24 hours.
+    signerName : str, default is Undefined, required
+        Kubelet's generated CSRs will be addressed to this signer.
+    user : int, default is Undefined, optional
+        user is Optional: The owner UID of the created file.
+        If specified, the item-level user field takes precedence over defaultUser.
+        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+    userAnnotations : {str:str}, default is Undefined, optional
+        userAnnotations allow pod authors to pass additional information to
+        the signer implementation.  Kubernetes does not restrict or validate this
+        metadata in any way.
+
+        These values are copied verbatim into the `spec.unverifiedUserAnnotations` field of
+        the PodCertificateRequest objects that Kubelet creates.
+
+        Entries are subject to the same validation as object metadata annotations,
+        with the addition that all keys must be domain-prefixed. No restrictions
+        are placed on values, except an overall size limitation on the entire field.
+
+        Signers should document the keys and values they support. Signers should
+        deny requests that contain keys they do not recognize.
+    """
+    certificateChainPath?: str
+    credentialBundlePath?: str
+    keyPath?: str
+    keyType: str
+
+    maxExpirationSeconds?: int
+    signerName: str
+
+    user?: int
+    userAnnotations?: {str:str}
 
 schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSourcesItems0Secret:
     r"""
@@ -3008,11 +3414,17 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSources
         May not be an absolute path.
         May not contain the path element '..'.
         May not start with the string '..'.
+    user : int, default is Undefined, optional
+        user is Optional: The owner UID of the created file.
+        If specified, the item-level user field takes precedence over defaultUser.
+        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
     """
     key: str
 
     mode?: int
     path: str
+
+    user?: int
 
 schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSourcesItems0ServiceAccountToken:
     r"""
@@ -3035,10 +3447,16 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0ProjectedSources
     path : str, default is Undefined, required
         path is the path relative to the mount point of the file to project the
         token into.
+    user : int, default is Undefined, optional
+        user is Optional: The owner UID of the created file.
+        If specified, the item-level user field takes precedence over defaultUser.
+        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
     """
     audience?: str
     expirationSeconds?: int
     path: str
+
+    user?: int
 
 schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0Quobyte:
     r"""
@@ -3078,7 +3496,6 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0Rbd:
     r"""
     rbd represents a Rados Block Device mount on the host that shares a pod's lifetime.
     Deprecated: RBD is deprecated and the in-tree rbd type is no longer supported.
-    More info: https://examples.k8s.io/volumes/rbd/README.md
 
     Attributes
     ----------
@@ -3220,6 +3637,10 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0Secret:
         Directories within the path are not affected by this setting.
         This might be in conflict with other options that affect the file
         mode, like fsGroup, and the result can be other mode bits set.
+    defaultUser : int, default is Undefined, optional
+        defaultUser is Optional: The owner UID of the created files by default.
+        The defaultUser field is only used as a fallback when the item-level user field is unset.
+        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
     items : [DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0SecretItemsItems0], default is Undefined, optional
         items If unspecified, each key-value pair in the Data field of the referenced
         Secret will be projected into the volume as a file whose name is the
@@ -3235,6 +3656,7 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0Secret:
         More info: https://kubernetes.io/docs/concepts/storage/volumes#secret
     """
     defaultMode?: int
+    defaultUser?: int
     items?: [DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0SecretItemsItems0]
     optional?: bool
     secretName?: str
@@ -3259,11 +3681,17 @@ schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0SecretItemsItems
         May not be an absolute path.
         May not contain the path element '..'.
         May not start with the string '..'.
+    user : int, default is Undefined, optional
+        user is Optional: The owner UID of the created file.
+        If specified, the item-level user field takes precedence over defaultUser.
+        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
     """
     key: str
 
     mode?: int
     path: str
+
+    user?: int
 
 schema DragonflydbIoV1alpha1DragonflySpecAdditionalVolumesItems0Storageos:
     r"""
@@ -3599,7 +4027,6 @@ schema DragonflydbIoV1alpha1DragonflySpecAffinityPodAffinityPreferredDuringSched
         pod labels will be ignored. The default value is empty.
         The same key is forbidden to exist in both matchLabelKeys and labelSelector.
         Also, matchLabelKeys cannot be set when labelSelector isn't set.
-        This is a beta field and requires enabling MatchLabelKeysInPodAffinity feature gate (enabled by default).
     mismatchLabelKeys : [str], default is Undefined, optional
         MismatchLabelKeys is a set of pod label keys to select which pods will
         be taken into consideration. The keys are used to lookup values from the
@@ -3609,7 +4036,6 @@ schema DragonflydbIoV1alpha1DragonflySpecAffinityPodAffinityPreferredDuringSched
         pod labels will be ignored. The default value is empty.
         The same key is forbidden to exist in both mismatchLabelKeys and labelSelector.
         Also, mismatchLabelKeys cannot be set when labelSelector isn't set.
-        This is a beta field and requires enabling MatchLabelKeysInPodAffinity feature gate (enabled by default).
     namespaceSelector : DragonflydbIoV1alpha1DragonflySpecAffinityPodAffinityPreferredDuringSchedulingIgnoredDuringExecutionItems0PodAffinityTermNamespaceSelector, default is Undefined, optional
         namespace selector
     namespaces : [str], default is Undefined, optional
@@ -3738,7 +4164,6 @@ schema DragonflydbIoV1alpha1DragonflySpecAffinityPodAffinityRequiredDuringSchedu
         pod labels will be ignored. The default value is empty.
         The same key is forbidden to exist in both matchLabelKeys and labelSelector.
         Also, matchLabelKeys cannot be set when labelSelector isn't set.
-        This is a beta field and requires enabling MatchLabelKeysInPodAffinity feature gate (enabled by default).
     mismatchLabelKeys : [str], default is Undefined, optional
         MismatchLabelKeys is a set of pod label keys to select which pods will
         be taken into consideration. The keys are used to lookup values from the
@@ -3748,7 +4173,6 @@ schema DragonflydbIoV1alpha1DragonflySpecAffinityPodAffinityRequiredDuringSchedu
         pod labels will be ignored. The default value is empty.
         The same key is forbidden to exist in both mismatchLabelKeys and labelSelector.
         Also, mismatchLabelKeys cannot be set when labelSelector isn't set.
-        This is a beta field and requires enabling MatchLabelKeysInPodAffinity feature gate (enabled by default).
     namespaceSelector : DragonflydbIoV1alpha1DragonflySpecAffinityPodAffinityRequiredDuringSchedulingIgnoredDuringExecutionItems0NamespaceSelector, default is Undefined, optional
         namespace selector
     namespaces : [str], default is Undefined, optional
@@ -3868,8 +4292,8 @@ schema DragonflydbIoV1alpha1DragonflySpecAffinityPodAntiAffinity:
         most preferred is the one with the greatest sum of weights, i.e.
         for each node that meets all of the scheduling requirements (resource
         request, requiredDuringScheduling anti-affinity expressions, etc.),
-        compute a sum by iterating through the elements of this field and adding
-        "weight" to the sum if the node has pods which matches the corresponding podAffinityTerm; the
+        compute a sum by iterating through the elements of this field and subtracting
+        "weight" from the sum if the node has pods which matches the corresponding podAffinityTerm; the
         node(s) with the highest sum are the most preferred.
     requiredDuringSchedulingIgnoredDuringExecution : [DragonflydbIoV1alpha1DragonflySpecAffinityPodAntiAffinityRequiredDuringSchedulingIgnoredDuringExecutionItems0], default is Undefined, optional
         If the anti-affinity requirements specified by this field are not met at
@@ -3916,7 +4340,6 @@ schema DragonflydbIoV1alpha1DragonflySpecAffinityPodAntiAffinityPreferredDuringS
         pod labels will be ignored. The default value is empty.
         The same key is forbidden to exist in both matchLabelKeys and labelSelector.
         Also, matchLabelKeys cannot be set when labelSelector isn't set.
-        This is a beta field and requires enabling MatchLabelKeysInPodAffinity feature gate (enabled by default).
     mismatchLabelKeys : [str], default is Undefined, optional
         MismatchLabelKeys is a set of pod label keys to select which pods will
         be taken into consideration. The keys are used to lookup values from the
@@ -3926,7 +4349,6 @@ schema DragonflydbIoV1alpha1DragonflySpecAffinityPodAntiAffinityPreferredDuringS
         pod labels will be ignored. The default value is empty.
         The same key is forbidden to exist in both mismatchLabelKeys and labelSelector.
         Also, mismatchLabelKeys cannot be set when labelSelector isn't set.
-        This is a beta field and requires enabling MatchLabelKeysInPodAffinity feature gate (enabled by default).
     namespaceSelector : DragonflydbIoV1alpha1DragonflySpecAffinityPodAntiAffinityPreferredDuringSchedulingIgnoredDuringExecutionItems0PodAffinityTermNamespaceSelector, default is Undefined, optional
         namespace selector
     namespaces : [str], default is Undefined, optional
@@ -4055,7 +4477,6 @@ schema DragonflydbIoV1alpha1DragonflySpecAffinityPodAntiAffinityRequiredDuringSc
         pod labels will be ignored. The default value is empty.
         The same key is forbidden to exist in both matchLabelKeys and labelSelector.
         Also, matchLabelKeys cannot be set when labelSelector isn't set.
-        This is a beta field and requires enabling MatchLabelKeysInPodAffinity feature gate (enabled by default).
     mismatchLabelKeys : [str], default is Undefined, optional
         MismatchLabelKeys is a set of pod label keys to select which pods will
         be taken into consideration. The keys are used to lookup values from the
@@ -4065,7 +4486,6 @@ schema DragonflydbIoV1alpha1DragonflySpecAffinityPodAntiAffinityRequiredDuringSc
         pod labels will be ignored. The default value is empty.
         The same key is forbidden to exist in both mismatchLabelKeys and labelSelector.
         Also, mismatchLabelKeys cannot be set when labelSelector isn't set.
-        This is a beta field and requires enabling MatchLabelKeysInPodAffinity feature gate (enabled by default).
     namespaceSelector : DragonflydbIoV1alpha1DragonflySpecAffinityPodAntiAffinityRequiredDuringSchedulingIgnoredDuringExecutionItems0NamespaceSelector, default is Undefined, optional
         namespace selector
     namespaces : [str], default is Undefined, optional
@@ -4180,16 +4600,305 @@ schema DragonflydbIoV1alpha1DragonflySpecAuthentication:
     ----------
     clientCaCertSecret : DragonflydbIoV1alpha1DragonflySpecAuthenticationClientCaCertSecret, default is Undefined, optional
         client ca cert secret
+    ldap : DragonflydbIoV1alpha1DragonflySpecAuthenticationLdap, default is Undefined, optional
+        ldap
     passwordFromSecret : DragonflydbIoV1alpha1DragonflySpecAuthenticationPasswordFromSecret, default is Undefined, optional
         password from secret
     """
     clientCaCertSecret?: DragonflydbIoV1alpha1DragonflySpecAuthenticationClientCaCertSecret
+    ldap?: DragonflydbIoV1alpha1DragonflySpecAuthenticationLdap
     passwordFromSecret?: DragonflydbIoV1alpha1DragonflySpecAuthenticationPasswordFromSecret
 
 schema DragonflydbIoV1alpha1DragonflySpecAuthenticationClientCaCertSecret:
     r"""
     (Optional) If specified, the Dragonfly instance will check if the
     client certificate is signed by this CA. Server TLS must be enabled for this.
+
+    Attributes
+    ----------
+    key : str, default is Undefined, required
+        The key of the secret to select from.  Must be a valid secret key.
+    name : str, default is Undefined, optional
+        Name of the referent.
+        This field is effectively required, but due to backwards compatibility is
+        allowed to be empty. Instances of this type with an empty value here are
+        almost certainly wrong.
+        More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+    optional : bool, default is Undefined, optional
+        Specify whether the Secret or its key must be defined
+    """
+    key: str
+
+    name?: str = ""
+    optional?: bool
+
+schema DragonflydbIoV1alpha1DragonflySpecAuthenticationLdap:
+    r"""
+    (Optional) Authenticate clients against an LDAP directory. The operator
+    adds an auth sidecar container to every Dragonfly pod and makes Dragonfly
+    delegate AUTH to it.
+    Requires a Dragonfly image that supports the --auth_validate flags.
+
+    Attributes
+    ----------
+    groupMappings : [DragonflydbIoV1alpha1DragonflySpecAuthenticationLdapGroupMappingsItems0], default is Undefined, optional
+        (Optional) Maps LDAP groups to Dragonfly ACL users. When set, a user is
+        authenticated as the aclUser of the first mapping whose group it is a
+        member of, and rejected when no mapping matches. When unset, the LDAP
+        username is used as the ACL user.
+    groupSearchAttribute : str, default is Undefined, optional
+        (Optional) Group attribute compared with the DN of the user.
+        Defaults to member.
+    groupSearchBaseDN : str, default is Undefined, optional
+        (Optional) Base DN of the group search. Required with groupMappings.
+    groupSearchDNAttribute : str, default is Undefined, optional
+        (Optional) Attribute holding the DN of a group entry. Defaults to entryDN.
+    groupSearchFilter : str, default is Undefined, optional
+        (Optional) LDAP filter that group entries must match.
+        Defaults to (objectClass=*).
+    groupSearchScope : str, default is Undefined, optional
+        (Optional) Scope of the group search. Defaults to sub.
+    http : DragonflydbIoV1alpha1DragonflySpecAuthenticationLdapHTTP, default is Undefined, optional
+        http
+    image : str, default is Undefined, optional
+        (Optional) Image of the auth sidecar container. Defaults to the image
+        published with the operator release,
+        ghcr.io/dragonflydb/operator-auth-sidecar:<operator version>.
+    resources : DragonflydbIoV1alpha1DragonflySpecAuthenticationLdapResources, default is Undefined, optional
+        resources
+    searchBindDN : str, default is Undefined, required
+        DN the sidecar binds as to search for users and groups.
+    searchBindPasswordFromSecret : DragonflydbIoV1alpha1DragonflySpecAuthenticationLdapSearchBindPasswordFromSecret, default is Undefined, required
+        search bind password from secret
+    servers : [str], default is Undefined, required
+        URLs of the LDAP servers, using the ldap:// or ldaps:// scheme.
+        Exactly one server is supported.
+    timeoutConnection : str, default is Undefined, optional
+        (Optional) Timeout for connecting to the LDAP server. Defaults to 10s.
+    timeoutLDAPOperation : str, default is Undefined, optional
+        (Optional) Time limit of an LDAP search, at least 1s. Defaults to 10s.
+    tlsCACertSecret : DragonflydbIoV1alpha1DragonflySpecAuthenticationLdapTLSCACertSecret, default is Undefined, optional
+        tls c a cert secret
+    tlsCertSecret : DragonflydbIoV1alpha1DragonflySpecAuthenticationLdapTLSCertSecret, default is Undefined, optional
+        tls cert secret
+    tlsKeySecret : DragonflydbIoV1alpha1DragonflySpecAuthenticationLdapTLSKeySecret, default is Undefined, optional
+        tls key secret
+    useStartTLS : bool, default is Undefined, optional
+        (Optional) Upgrade ldap:// connections with StartTLS.
+    userSearchAttribute : str, default is Undefined, optional
+        (Optional) Attribute compared with the username. Defaults to uid.
+    userSearchBaseDN : str, default is Undefined, required
+        Base DN of the user search.
+    userSearchDNAttribute : str, default is Undefined, optional
+        (Optional) Attribute holding the DN of a user entry. Defaults to entryDN.
+    userSearchFilter : str, default is Undefined, optional
+        (Optional) LDAP filter that user entries must match.
+        Defaults to (objectClass=*).
+    userSearchScope : str, default is Undefined, optional
+        (Optional) Scope of the user search. Defaults to sub.
+    """
+    groupMappings?: [DragonflydbIoV1alpha1DragonflySpecAuthenticationLdapGroupMappingsItems0]
+    groupSearchAttribute?: str
+    groupSearchBaseDN?: str
+    groupSearchDNAttribute?: str
+    groupSearchFilter?: str
+    groupSearchScope?: "base" | "one" | "sub"
+    http?: DragonflydbIoV1alpha1DragonflySpecAuthenticationLdapHTTP
+    image?: str
+    resources?: DragonflydbIoV1alpha1DragonflySpecAuthenticationLdapResources
+    searchBindDN: str
+
+    searchBindPasswordFromSecret: DragonflydbIoV1alpha1DragonflySpecAuthenticationLdapSearchBindPasswordFromSecret
+
+    servers: [str]
+
+    timeoutConnection?: str
+    timeoutLDAPOperation?: str
+    tlsCACertSecret?: DragonflydbIoV1alpha1DragonflySpecAuthenticationLdapTLSCACertSecret
+    tlsCertSecret?: DragonflydbIoV1alpha1DragonflySpecAuthenticationLdapTLSCertSecret
+    tlsKeySecret?: DragonflydbIoV1alpha1DragonflySpecAuthenticationLdapTLSKeySecret
+    useStartTLS?: bool
+    userSearchAttribute?: str
+    userSearchBaseDN: str
+
+    userSearchDNAttribute?: str
+    userSearchFilter?: str
+    userSearchScope?: "base" | "one" | "sub"
+
+    check:
+        len(searchBindDN) >= 1
+        len(servers) >= 1
+        len(servers) <= 1
+        all servers in servers {_regex_match(str(servers), r"^ldaps?://.+") if servers} if servers
+        len(userSearchBaseDN) >= 1
+
+schema DragonflydbIoV1alpha1DragonflySpecAuthenticationLdapGroupMappingsItems0:
+    r"""
+    LDAPGroupMapping maps the members of an LDAP group to a Dragonfly ACL user.
+
+    Attributes
+    ----------
+    aclUser : str, default is Undefined, required
+        Dragonfly ACL user the members of the group are authenticated as.
+    groupDN : str, default is Undefined, required
+        DN of the LDAP group.
+    """
+    aclUser: str
+
+    groupDN: str
+
+    check:
+        len(aclUser) >= 1
+        len(groupDN) >= 1
+
+schema DragonflydbIoV1alpha1DragonflySpecAuthenticationLdapHTTP:
+    r"""
+    (Optional) Settings of the HTTP server Dragonfly sends AUTH requests to.
+
+    Attributes
+    ----------
+    idleTimeout : str, default is Undefined, optional
+        (Optional) Time an idle keep-alive connection is kept open.
+        Defaults to 10s.
+    readHeaderTimeout : str, default is Undefined, optional
+        (Optional) Time allowed to read the request headers. Defaults to 5s.
+    readTimeout : str, default is Undefined, optional
+        (Optional) Time allowed to read the whole request. Defaults to 10s.
+    shutdownTimeout : str, default is Undefined, optional
+        (Optional) Time allowed for in-flight requests to finish on shutdown.
+        Defaults to 10s.
+    writeTimeout : str, default is Undefined, optional
+        (Optional) Time allowed to write the response. Defaults to 10s.
+    """
+    idleTimeout?: str
+    readHeaderTimeout?: str
+    readTimeout?: str
+    shutdownTimeout?: str
+    writeTimeout?: str
+
+schema DragonflydbIoV1alpha1DragonflySpecAuthenticationLdapResources:
+    r"""
+    (Optional) Auth sidecar container resource limits.
+
+    Attributes
+    ----------
+    claims : [DragonflydbIoV1alpha1DragonflySpecAuthenticationLdapResourcesClaimsItems0], default is Undefined, optional
+        Claims lists the names of resources, defined in spec.resourceClaims,
+        that are used by this container.
+
+        This field depends on the
+        DynamicResourceAllocation feature gate.
+
+        This field is immutable. It can only be set for containers.
+    limits : {str:int | str}, default is Undefined, optional
+        Limits describes the maximum amount of compute resources allowed.
+        More info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    requests : {str:int | str}, default is Undefined, optional
+        Requests describes the minimum amount of compute resources required.
+        If Requests is omitted for a container, it defaults to Limits if that is explicitly specified,
+        otherwise to an implementation-defined value. Requests cannot exceed Limits.
+        More info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+    """
+    claims?: [DragonflydbIoV1alpha1DragonflySpecAuthenticationLdapResourcesClaimsItems0]
+    limits?: {str:int | str}
+    requests?: {str:int | str}
+
+    check:
+        all _, limits in limits {_regex_match(str(limits), r"^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$") if limits} if limits
+        all _, requests in requests {_regex_match(str(requests), r"^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$") if requests} if requests
+
+schema DragonflydbIoV1alpha1DragonflySpecAuthenticationLdapResourcesClaimsItems0:
+    r"""
+    ResourceClaim references one entry in PodSpec.ResourceClaims.
+
+    Attributes
+    ----------
+    name : str, default is Undefined, required
+        Name must match the name of one entry in pod.spec.resourceClaims of
+        the Pod where this field is used. It makes that resource available
+        inside a container.
+    request : str, default is Undefined, optional
+        Request is the name chosen for a request in the referenced claim.
+        If empty, everything from the claim is made available, otherwise
+        only the result of this request.
+    """
+    name: str
+
+    request?: str
+
+schema DragonflydbIoV1alpha1DragonflySpecAuthenticationLdapSearchBindPasswordFromSecret:
+    r"""
+    Password of searchBindDN, as a reference to a specific Secret key.
+
+    Attributes
+    ----------
+    key : str, default is Undefined, required
+        The key of the secret to select from.  Must be a valid secret key.
+    name : str, default is Undefined, optional
+        Name of the referent.
+        This field is effectively required, but due to backwards compatibility is
+        allowed to be empty. Instances of this type with an empty value here are
+        almost certainly wrong.
+        More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+    optional : bool, default is Undefined, optional
+        Specify whether the Secret or its key must be defined
+    """
+    key: str
+
+    name?: str = ""
+    optional?: bool
+
+schema DragonflydbIoV1alpha1DragonflySpecAuthenticationLdapTLSCACertSecret:
+    r"""
+    (Optional) PEM encoded CA certificate used to verify the LDAP server,
+    as a reference to a specific Secret key. It is trusted in addition to
+    the system roots.
+
+    Attributes
+    ----------
+    key : str, default is Undefined, required
+        The key of the secret to select from.  Must be a valid secret key.
+    name : str, default is Undefined, optional
+        Name of the referent.
+        This field is effectively required, but due to backwards compatibility is
+        allowed to be empty. Instances of this type with an empty value here are
+        almost certainly wrong.
+        More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+    optional : bool, default is Undefined, optional
+        Specify whether the Secret or its key must be defined
+    """
+    key: str
+
+    name?: str = ""
+    optional?: bool
+
+schema DragonflydbIoV1alpha1DragonflySpecAuthenticationLdapTLSCertSecret:
+    r"""
+    (Optional) PEM encoded client certificate presented to the LDAP server,
+    as a reference to a specific Secret key. Requires tlsKeySecret.
+
+    Attributes
+    ----------
+    key : str, default is Undefined, required
+        The key of the secret to select from.  Must be a valid secret key.
+    name : str, default is Undefined, optional
+        Name of the referent.
+        This field is effectively required, but due to backwards compatibility is
+        allowed to be empty. Instances of this type with an empty value here are
+        almost certainly wrong.
+        More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+    optional : bool, default is Undefined, optional
+        Specify whether the Secret or its key must be defined
+    """
+    key: str
+
+    name?: str = ""
+    optional?: bool
+
+schema DragonflydbIoV1alpha1DragonflySpecAuthenticationLdapTLSKeySecret:
+    r"""
+    (Optional) PEM encoded private key of the client certificate, as a
+    reference to a specific Secret key. Requires tlsCertSecret.
 
     Attributes
     ----------
@@ -4258,7 +4967,6 @@ schema DragonflydbIoV1alpha1DragonflySpecContainerSecurityContext:
         procMount denotes the type of proc mount to use for the containers.
         The default value is Default which uses the container runtime defaults for
         readonly paths and masked paths.
-        This requires the ProcMountType feature flag to be enabled.
         Note that this field cannot be set when spec.os.name is windows.
     readOnlyRootFilesystem : bool, default is Undefined, optional
         Whether this container has a read-only root filesystem.
@@ -4422,6 +5130,54 @@ schema DragonflydbIoV1alpha1DragonflySpecContainerSecurityContextWindowsOptions:
     hostProcess?: bool
     runAsUserName?: str
 
+schema DragonflydbIoV1alpha1DragonflySpecCustomLivenessProbeConfigMap:
+    r"""
+    Custom ConfigMap providing key "liveness-check.sh" to override the default liveness probe.
+    An additionalVolumes entry named "liveness-probe" takes precedence.
+
+    Attributes
+    ----------
+    name : str, default is Undefined, optional
+        Name of the referent.
+        This field is effectively required, but due to backwards compatibility is
+        allowed to be empty. Instances of this type with an empty value here are
+        almost certainly wrong.
+        More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+    """
+    name?: str = ""
+
+schema DragonflydbIoV1alpha1DragonflySpecCustomReadinessProbeConfigMap:
+    r"""
+    Custom ConfigMap providing key "readiness-check.sh" to override the default readiness probe.
+    An additionalVolumes entry named "readiness-probe" takes precedence.
+
+    Attributes
+    ----------
+    name : str, default is Undefined, optional
+        Name of the referent.
+        This field is effectively required, but due to backwards compatibility is
+        allowed to be empty. Instances of this type with an empty value here are
+        almost certainly wrong.
+        More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+    """
+    name?: str = ""
+
+schema DragonflydbIoV1alpha1DragonflySpecCustomStartupProbeConfigMap:
+    r"""
+    Custom ConfigMap providing key "startup-check.sh" to override the default startup probe.
+    An additionalVolumes entry named "startup-probe" takes precedence.
+
+    Attributes
+    ----------
+    name : str, default is Undefined, optional
+        Name of the referent.
+        This field is effectively required, but due to backwards compatibility is
+        allowed to be empty. Instances of this type with an empty value here are
+        almost certainly wrong.
+        More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+    """
+    name?: str = ""
+
 schema DragonflydbIoV1alpha1DragonflySpecEnvItems0:
     r"""
     EnvVar represents an environment variable present in a Container.
@@ -4429,7 +5185,8 @@ schema DragonflydbIoV1alpha1DragonflySpecEnvItems0:
     Attributes
     ----------
     name : str, default is Undefined, required
-        Name of the environment variable. Must be a C_IDENTIFIER.
+        Name of the environment variable.
+        May consist of any printable ASCII characters except '='.
     value : str, default is Undefined, optional
         Variable references $(VAR_NAME) are expanded
         using the previously defined environment variables in the container and
@@ -4458,6 +5215,8 @@ schema DragonflydbIoV1alpha1DragonflySpecEnvItems0ValueFrom:
         config map key ref
     fieldRef : DragonflydbIoV1alpha1DragonflySpecEnvItems0ValueFromFieldRef, default is Undefined, optional
         field ref
+    fileKeyRef : DragonflydbIoV1alpha1DragonflySpecEnvItems0ValueFromFileKeyRef, default is Undefined, optional
+        file key ref
     resourceFieldRef : DragonflydbIoV1alpha1DragonflySpecEnvItems0ValueFromResourceFieldRef, default is Undefined, optional
         resource field ref
     secretKeyRef : DragonflydbIoV1alpha1DragonflySpecEnvItems0ValueFromSecretKeyRef, default is Undefined, optional
@@ -4465,6 +5224,7 @@ schema DragonflydbIoV1alpha1DragonflySpecEnvItems0ValueFrom:
     """
     configMapKeyRef?: DragonflydbIoV1alpha1DragonflySpecEnvItems0ValueFromConfigMapKeyRef
     fieldRef?: DragonflydbIoV1alpha1DragonflySpecEnvItems0ValueFromFieldRef
+    fileKeyRef?: DragonflydbIoV1alpha1DragonflySpecEnvItems0ValueFromFileKeyRef
     resourceFieldRef?: DragonflydbIoV1alpha1DragonflySpecEnvItems0ValueFromResourceFieldRef
     secretKeyRef?: DragonflydbIoV1alpha1DragonflySpecEnvItems0ValueFromSecretKeyRef
 
@@ -4475,7 +5235,8 @@ schema DragonflydbIoV1alpha1DragonflySpecEnvItems0ValueFromConfigMapKeyRef:
     Attributes
     ----------
     key : str, default is Undefined, required
-        The key to select.
+        The key to select from the ConfigMap's Data field.
+        Keys in the BinaryData field are not currently propagated to container env vars.
     name : str, default is Undefined, optional
         Name of the referent.
         This field is effectively required, but due to backwards compatibility is
@@ -4504,6 +5265,38 @@ schema DragonflydbIoV1alpha1DragonflySpecEnvItems0ValueFromFieldRef:
     """
     apiVersion?: str
     fieldPath: str
+
+schema DragonflydbIoV1alpha1DragonflySpecEnvItems0ValueFromFileKeyRef:
+    r"""
+    FileKeyRef selects a key of the env file.
+    Requires the EnvFiles feature gate to be enabled.
+
+    Attributes
+    ----------
+    key : str, default is Undefined, required
+        The key within the env file. An invalid key will prevent the pod from starting.
+        The keys defined within a source may consist of any printable ASCII characters except '='.
+        During Alpha stage of the EnvFiles feature gate, the key size is limited to 128 characters.
+    optional : bool, default is Undefined, optional
+        Specify whether the file or its key must be defined. If the file or key
+        does not exist, then the env var is not published.
+        If optional is set to true and the specified key does not exist,
+        the environment variable will not be set in the Pod's containers.
+
+        If optional is set to false and the specified key does not exist,
+        an error will be returned during Pod creation.
+    path : str, default is Undefined, required
+        The path within the volume from which to select the file.
+        Must be relative and may not contain the '..' path or start with '..'.
+    volumeName : str, default is Undefined, required
+        The name of the volume mount containing the env file.
+    """
+    key: str
+
+    optional?: bool = False
+    path: str
+
+    volumeName: str
 
 schema DragonflydbIoV1alpha1DragonflySpecEnvItems0ValueFromResourceFieldRef:
     r"""
@@ -4593,8 +5386,8 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0:
         Cannot be updated.
     envFrom : [DragonflydbIoV1alpha1DragonflySpecInitContainersItems0EnvFromItems0], default is Undefined, optional
         List of sources to populate environment variables in the container.
-        The keys defined within a source must be a C_IDENTIFIER. All invalid keys
-        will be reported as an event when the container is starting. When a key exists in multiple
+        The keys defined within a source may consist of any printable ASCII characters except '='.
+        When a key exists in multiple
         sources, the value associated with the last source will take precedence.
         Values defined by an Env with a duplicate key will take precedence.
         Cannot be updated.
@@ -4629,14 +5422,15 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0:
         readiness probe
     resizePolicy : [DragonflydbIoV1alpha1DragonflySpecInitContainersItems0ResizePolicyItems0], default is Undefined, optional
         Resources resize policy for the container.
+        This field cannot be set on ephemeral containers.
     resources : DragonflydbIoV1alpha1DragonflySpecInitContainersItems0Resources, default is Undefined, optional
         resources
     restartPolicy : str, default is Undefined, optional
         RestartPolicy defines the restart behavior of individual containers in a pod.
-        This field may only be set for init containers, and the only allowed value is "Always".
-        For non-init containers or when this field is not specified,
+        This overrides the pod-level restart policy. When this field is not specified,
         the restart behavior is defined by the Pod's restart policy and the container type.
-        Setting the RestartPolicy as "Always" for the init container will have the following effect:
+        Additionally, setting the RestartPolicy as "Always" for the init container will
+        have the following effect:
         this init container will be continually restarted on
         exit until all regular containers have terminated. Once all regular
         containers have completed, all init containers with restartPolicy "Always"
@@ -4647,6 +5441,18 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0:
         container. Instead, the next init container starts immediately after this
         init container is started, or after any startupProbe has successfully
         completed.
+    restartPolicyRules : [DragonflydbIoV1alpha1DragonflySpecInitContainersItems0RestartPolicyRulesItems0], default is Undefined, optional
+        Represents a list of rules to be checked to determine if the
+        container should be restarted on exit. The rules are evaluated in
+        order. Once a rule matches a container exit condition, the remaining
+        rules are ignored. If no rule matches the container exit condition,
+        the Container-level restart policy determines the whether the container
+        is restarted or not. Constraints on the rules:
+        - At most 20 rules are allowed.
+        - Rules can have the same action.
+        - Identical rules are not forbidden in validations.
+        When rules are specified, container MUST set RestartPolicy explicitly
+        even it if matches the Pod's RestartPolicy.
     securityContext : DragonflydbIoV1alpha1DragonflySpecInitContainersItems0SecurityContext, default is Undefined, optional
         security context
     startupProbe : DragonflydbIoV1alpha1DragonflySpecInitContainersItems0StartupProbe, default is Undefined, optional
@@ -4708,6 +5514,7 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0:
     resizePolicy?: [DragonflydbIoV1alpha1DragonflySpecInitContainersItems0ResizePolicyItems0]
     resources?: DragonflydbIoV1alpha1DragonflySpecInitContainersItems0Resources
     restartPolicy?: str
+    restartPolicyRules?: [DragonflydbIoV1alpha1DragonflySpecInitContainersItems0RestartPolicyRulesItems0]
     securityContext?: DragonflydbIoV1alpha1DragonflySpecInitContainersItems0SecurityContext
     startupProbe?: DragonflydbIoV1alpha1DragonflySpecInitContainersItems0StartupProbe
     stdin?: bool
@@ -4721,14 +5528,15 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0:
 
 schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0EnvFromItems0:
     r"""
-    EnvFromSource represents the source of a set of ConfigMaps
+    EnvFromSource represents the source of a set of ConfigMaps or Secrets
 
     Attributes
     ----------
     configMapRef : DragonflydbIoV1alpha1DragonflySpecInitContainersItems0EnvFromItems0ConfigMapRef, default is Undefined, optional
         config map ref
     prefix : str, default is Undefined, optional
-        An optional identifier to prepend to each key in the ConfigMap. Must be a C_IDENTIFIER.
+        Optional text to prepend to the name of each environment variable.
+        May consist of any printable ASCII characters except '='.
     secretRef : DragonflydbIoV1alpha1DragonflySpecInitContainersItems0EnvFromItems0SecretRef, default is Undefined, optional
         secret ref
     """
@@ -4779,7 +5587,8 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0EnvItems0:
     Attributes
     ----------
     name : str, default is Undefined, required
-        Name of the environment variable. Must be a C_IDENTIFIER.
+        Name of the environment variable.
+        May consist of any printable ASCII characters except '='.
     value : str, default is Undefined, optional
         Variable references $(VAR_NAME) are expanded
         using the previously defined environment variables in the container and
@@ -4808,6 +5617,8 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0EnvItems0ValueFrom:
         config map key ref
     fieldRef : DragonflydbIoV1alpha1DragonflySpecInitContainersItems0EnvItems0ValueFromFieldRef, default is Undefined, optional
         field ref
+    fileKeyRef : DragonflydbIoV1alpha1DragonflySpecInitContainersItems0EnvItems0ValueFromFileKeyRef, default is Undefined, optional
+        file key ref
     resourceFieldRef : DragonflydbIoV1alpha1DragonflySpecInitContainersItems0EnvItems0ValueFromResourceFieldRef, default is Undefined, optional
         resource field ref
     secretKeyRef : DragonflydbIoV1alpha1DragonflySpecInitContainersItems0EnvItems0ValueFromSecretKeyRef, default is Undefined, optional
@@ -4815,6 +5626,7 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0EnvItems0ValueFrom:
     """
     configMapKeyRef?: DragonflydbIoV1alpha1DragonflySpecInitContainersItems0EnvItems0ValueFromConfigMapKeyRef
     fieldRef?: DragonflydbIoV1alpha1DragonflySpecInitContainersItems0EnvItems0ValueFromFieldRef
+    fileKeyRef?: DragonflydbIoV1alpha1DragonflySpecInitContainersItems0EnvItems0ValueFromFileKeyRef
     resourceFieldRef?: DragonflydbIoV1alpha1DragonflySpecInitContainersItems0EnvItems0ValueFromResourceFieldRef
     secretKeyRef?: DragonflydbIoV1alpha1DragonflySpecInitContainersItems0EnvItems0ValueFromSecretKeyRef
 
@@ -4825,7 +5637,8 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0EnvItems0ValueFromC
     Attributes
     ----------
     key : str, default is Undefined, required
-        The key to select.
+        The key to select from the ConfigMap's Data field.
+        Keys in the BinaryData field are not currently propagated to container env vars.
     name : str, default is Undefined, optional
         Name of the referent.
         This field is effectively required, but due to backwards compatibility is
@@ -4854,6 +5667,38 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0EnvItems0ValueFromF
     """
     apiVersion?: str
     fieldPath: str
+
+schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0EnvItems0ValueFromFileKeyRef:
+    r"""
+    FileKeyRef selects a key of the env file.
+    Requires the EnvFiles feature gate to be enabled.
+
+    Attributes
+    ----------
+    key : str, default is Undefined, required
+        The key within the env file. An invalid key will prevent the pod from starting.
+        The keys defined within a source may consist of any printable ASCII characters except '='.
+        During Alpha stage of the EnvFiles feature gate, the key size is limited to 128 characters.
+    optional : bool, default is Undefined, optional
+        Specify whether the file or its key must be defined. If the file or key
+        does not exist, then the env var is not published.
+        If optional is set to true and the specified key does not exist,
+        the environment variable will not be set in the Pod's containers.
+
+        If optional is set to false and the specified key does not exist,
+        an error will be returned during Pod creation.
+    path : str, default is Undefined, required
+        The path within the volume from which to select the file.
+        Must be relative and may not contain the '..' path or start with '..'.
+    volumeName : str, default is Undefined, required
+        The name of the volume mount containing the env file.
+    """
+    key: str
+
+    optional?: bool = False
+    path: str
+
+    volumeName: str
 
 schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0EnvItems0ValueFromResourceFieldRef:
     r"""
@@ -4909,9 +5754,14 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0Lifecycle:
         post start
     preStop : DragonflydbIoV1alpha1DragonflySpecInitContainersItems0LifecyclePreStop, default is Undefined, optional
         pre stop
+    stopSignal : str, default is Undefined, optional
+        StopSignal defines which signal will be sent to a container when it is being stopped.
+        If not specified, the default is defined by the container runtime in use.
+        StopSignal can only be set for Pods with a non-empty .spec.os.name
     """
     postStart?: DragonflydbIoV1alpha1DragonflySpecInitContainersItems0LifecyclePostStart
     preStop?: DragonflydbIoV1alpha1DragonflySpecInitContainersItems0LifecyclePreStop
+    stopSignal?: str
 
 schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0LifecyclePostStart:
     r"""
@@ -4968,6 +5818,9 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0LifecyclePostStartH
         Name or number of the port to access on the container.
         Number must be in the range 1 to 65535.
         Name must be an IANA_SVC_NAME.
+    $protocol : str, default is Undefined, optional
+        Protocol selects the wire protocol for the probe connection.
+        Nil defaults to HTTP/1.1.
     scheme : str, default is Undefined, optional
         Scheme to use for connecting to the host.
         Defaults to HTTP.
@@ -4977,6 +5830,7 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0LifecyclePostStartH
     path?: str
     port: int | str
 
+    $protocol?: str
     scheme?: str
 
 schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0LifecyclePostStartHTTPGetHTTPHeadersItems0:
@@ -5084,6 +5938,9 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0LifecyclePreStopHTT
         Name or number of the port to access on the container.
         Number must be in the range 1 to 65535.
         Name must be an IANA_SVC_NAME.
+    $protocol : str, default is Undefined, optional
+        Protocol selects the wire protocol for the probe connection.
+        Nil defaults to HTTP/1.1.
     scheme : str, default is Undefined, optional
         Scheme to use for connecting to the host.
         Defaults to HTTP.
@@ -5093,6 +5950,7 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0LifecyclePreStopHTT
     path?: str
     port: int | str
 
+    $protocol?: str
     scheme?: str
 
 schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0LifecyclePreStopHTTPGetHTTPHeadersItems0:
@@ -5217,6 +6075,11 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0LivenessProbeGrpc:
 
     Attributes
     ----------
+    mode : str, default is Undefined, optional
+        mode specifies the connection mode for the gRPC health probe.
+        Set to "TLS" to use TLS without certificate verification.
+        Set to "Plaintext" to use a plaintext (insecure) connection explicitly.
+        If not specified, the probe uses a plaintext (insecure) connection.
     port : int, default is Undefined, required
         Port number of the gRPC service. Number must be in the range 1 to 65535.
     service : str, default is Undefined, optional
@@ -5225,6 +6088,7 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0LivenessProbeGrpc:
 
         If this is not specified, the default behavior is defined by gRPC.
     """
+    mode?: str
     port: int
 
     service?: str = ""
@@ -5246,6 +6110,9 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0LivenessProbeHTTPGe
         Name or number of the port to access on the container.
         Number must be in the range 1 to 65535.
         Name must be an IANA_SVC_NAME.
+    $protocol : str, default is Undefined, optional
+        Protocol selects the wire protocol for the probe connection.
+        Nil defaults to HTTP/1.1.
     scheme : str, default is Undefined, optional
         Scheme to use for connecting to the host.
         Defaults to HTTP.
@@ -5255,6 +6122,7 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0LivenessProbeHTTPGe
     path?: str
     port: int | str
 
+    $protocol?: str
     scheme?: str
 
 schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0LivenessProbeHTTPGetHTTPHeadersItems0:
@@ -5397,6 +6265,11 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0ReadinessProbeGrpc:
 
     Attributes
     ----------
+    mode : str, default is Undefined, optional
+        mode specifies the connection mode for the gRPC health probe.
+        Set to "TLS" to use TLS without certificate verification.
+        Set to "Plaintext" to use a plaintext (insecure) connection explicitly.
+        If not specified, the probe uses a plaintext (insecure) connection.
     port : int, default is Undefined, required
         Port number of the gRPC service. Number must be in the range 1 to 65535.
     service : str, default is Undefined, optional
@@ -5405,6 +6278,7 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0ReadinessProbeGrpc:
 
         If this is not specified, the default behavior is defined by gRPC.
     """
+    mode?: str
     port: int
 
     service?: str = ""
@@ -5426,6 +6300,9 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0ReadinessProbeHTTPG
         Name or number of the port to access on the container.
         Number must be in the range 1 to 65535.
         Name must be an IANA_SVC_NAME.
+    $protocol : str, default is Undefined, optional
+        Protocol selects the wire protocol for the probe connection.
+        Nil defaults to HTTP/1.1.
     scheme : str, default is Undefined, optional
         Scheme to use for connecting to the host.
         Defaults to HTTP.
@@ -5435,6 +6312,7 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0ReadinessProbeHTTPG
     path?: str
     port: int | str
 
+    $protocol?: str
     scheme?: str
 
 schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0ReadinessProbeHTTPGetHTTPHeadersItems0:
@@ -5498,7 +6376,7 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0Resources:
         Claims lists the names of resources, defined in spec.resourceClaims,
         that are used by this container.
 
-        This is an alpha field and requires enabling the
+        This field depends on the
         DynamicResourceAllocation feature gate.
 
         This field is immutable. It can only be set for containers.
@@ -5538,6 +6416,44 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0ResourcesClaimsItem
 
     request?: str
 
+schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0RestartPolicyRulesItems0:
+    r"""
+    ContainerRestartRule describes how a container exit is handled.
+
+    Attributes
+    ----------
+    action : str, default is Undefined, required
+        Specifies the action taken on a container exit if the requirements
+        are satisfied. The only possible value is "Restart" to restart the
+        container.
+    exitCodes : DragonflydbIoV1alpha1DragonflySpecInitContainersItems0RestartPolicyRulesItems0ExitCodes, default is Undefined, optional
+        exit codes
+    """
+    action: str
+
+    exitCodes?: DragonflydbIoV1alpha1DragonflySpecInitContainersItems0RestartPolicyRulesItems0ExitCodes
+
+schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0RestartPolicyRulesItems0ExitCodes:
+    r"""
+    Represents the exit codes to check on container exits.
+
+    Attributes
+    ----------
+    operator : str, default is Undefined, required
+        Represents the relationship between the container exit code(s) and the
+        specified values. Possible values are:
+        - In: the requirement is satisfied if the container exit code is in the
+          set of specified values.
+        - NotIn: the requirement is satisfied if the container exit code is
+          not in the set of specified values.
+    values : [int], default is Undefined, optional
+        Specifies the set of values to check for container exit codes.
+        At most 255 elements are allowed.
+    """
+    operator: str
+
+    values?: [int]
+
 schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0SecurityContext:
     r"""
     SecurityContext defines the security options the container should be run with.
@@ -5567,7 +6483,6 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0SecurityContext:
         procMount denotes the type of proc mount to use for the containers.
         The default value is Default which uses the container runtime defaults for
         readonly paths and masked paths.
-        This requires the ProcMountType feature flag to be enabled.
         Note that this field cannot be set when spec.os.name is windows.
     readOnlyRootFilesystem : bool, default is Undefined, optional
         Whether this container has a read-only root filesystem.
@@ -5811,6 +6726,11 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0StartupProbeGrpc:
 
     Attributes
     ----------
+    mode : str, default is Undefined, optional
+        mode specifies the connection mode for the gRPC health probe.
+        Set to "TLS" to use TLS without certificate verification.
+        Set to "Plaintext" to use a plaintext (insecure) connection explicitly.
+        If not specified, the probe uses a plaintext (insecure) connection.
     port : int, default is Undefined, required
         Port number of the gRPC service. Number must be in the range 1 to 65535.
     service : str, default is Undefined, optional
@@ -5819,6 +6739,7 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0StartupProbeGrpc:
 
         If this is not specified, the default behavior is defined by gRPC.
     """
+    mode?: str
     port: int
 
     service?: str = ""
@@ -5840,6 +6761,9 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0StartupProbeHTTPGet
         Name or number of the port to access on the container.
         Number must be in the range 1 to 65535.
         Name must be an IANA_SVC_NAME.
+    $protocol : str, default is Undefined, optional
+        Protocol selects the wire protocol for the probe connection.
+        Nil defaults to HTTP/1.1.
     scheme : str, default is Undefined, optional
         Scheme to use for connecting to the host.
         Defaults to HTTP.
@@ -5849,6 +6773,7 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0StartupProbeHTTPGet
     path?: str
     port: int | str
 
+    $protocol?: str
     scheme?: str
 
 schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0StartupProbeHTTPGetHTTPHeadersItems0:
@@ -5904,9 +6829,15 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0VolumeMountsItems0:
 
     Attributes
     ----------
+    bindMountOptions : [str], default is Undefined, optional
+        bindMountOptions is the list of additional bind mount options to apply when
+        mounting this volume into the container. Allowed values are noexec,
+        nodev, and nosuid. These are Linux mount options and have no effect on
+        Windows nodes.
+        This field is not supported with image volumes.
+        This is an alpha field and requires enabling the VolumeBindMountOptions feature gate.
     mountPath : str, default is Undefined, required
-        Path within the container at which the volume should be mounted.  Must
-        not contain ':'.
+        Path within the container at which the volume should be mounted.
     mountPropagation : str, default is Undefined, optional
         mountPropagation determines how mounts are propagated from the host
         to container and the other way around.
@@ -5945,6 +6876,7 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0VolumeMountsItems0:
         Defaults to "" (volume's root).
         SubPathExpr and SubPath are mutually exclusive.
     """
+    bindMountOptions?: [str]
     mountPath: str
 
     mountPropagation?: str
@@ -5957,7 +6889,7 @@ schema DragonflydbIoV1alpha1DragonflySpecInitContainersItems0VolumeMountsItems0:
 
 schema DragonflydbIoV1alpha1DragonflySpecOwnedObjectsMetadata:
     r"""
-    (Optional) Dragonfly direct child resources additional annotations and labels
+    (Optional) Labels and annotations to add to all owned resources (StatefulSet, Service, PDB, etc).
 
     Attributes
     ----------
@@ -5975,6 +6907,12 @@ schema DragonflydbIoV1alpha1DragonflySpecPdb:
 
     Attributes
     ----------
+    enabled : bool, default is Undefined, optional
+        (Optional) Whether the operator creates a PodDisruptionBudget for this
+        instance. Defaults to true. Set false to manage disruption budgets
+        outside the operator, for example one budget for the master pod and
+        another for the replicas: the operator's budget selects every pod, and a
+        pod selected by more than one budget cannot be evicted at all.
     maxUnavailable : int | str, default is Undefined, optional
         (Optional) Maximum number of Dragonfly pods that can be unavailable during voluntary disruptions.
         Accepts an absolute number (e.g. "1") or a percentage of total pods (e.g. "25%").
@@ -5984,8 +6922,45 @@ schema DragonflydbIoV1alpha1DragonflySpecPdb:
         Accepts an absolute number (e.g. "1") or a percentage of total pods (e.g. "25%").
         Cannot be used together with MaxUnavailable; only one of minAvailable or maxUnavailable should be set.
     """
+    enabled?: bool
     maxUnavailable?: int | str
     minAvailable?: int | str
+
+schema DragonflydbIoV1alpha1DragonflySpecPersistentVolumeClaimRetentionPolicy:
+    r"""
+    (Optional) PersistentVolumeClaimRetentionPolicy for StatefulSet PVCs.
+    Controls whether PVCs are deleted when the StatefulSet is deleted or scaled down.
+
+    Attributes
+    ----------
+    whenDeleted : str, default is Undefined, optional
+        WhenDeleted specifies what happens to PVCs created from StatefulSet
+        VolumeClaimTemplates when the StatefulSet is deleted. The default policy
+        of `Retain` causes PVCs to not be affected by StatefulSet deletion. The
+        `Delete` policy causes those PVCs to be deleted.
+    whenScaled : str, default is Undefined, optional
+        WhenScaled specifies what happens to PVCs created from StatefulSet
+        VolumeClaimTemplates when the StatefulSet is scaled down. The default
+        policy of `Retain` causes PVCs to not be affected by a scaledown. The
+        `Delete` policy causes the associated PVCs for any excess pods above
+        the replica count to be deleted.
+    """
+    whenDeleted?: str
+    whenScaled?: str
+
+schema DragonflydbIoV1alpha1DragonflySpecPodMetadata:
+    r"""
+    (Optional) Labels and annotations to add to the Dragonfly pods.
+
+    Attributes
+    ----------
+    annotations : {str:str}, default is Undefined, optional
+        annotations
+    labels : {str:str}, default is Undefined, optional
+        labels
+    """
+    annotations?: {str:str}
+    labels?: {str:str}
 
 schema DragonflydbIoV1alpha1DragonflySpecPodSecurityContext:
     r"""
@@ -6049,11 +7024,8 @@ schema DragonflydbIoV1alpha1DragonflySpecPodSecurityContext:
         Eligible volumes are in-tree FibreChannel and iSCSI volumes, and all CSI volumes
         whose CSI driver announces SELinux support by setting spec.seLinuxMount: true in their
         CSIDriver instance. Other volumes are always re-labelled recursively.
-        "MountOption" value is allowed only when SELinuxMount feature gate is enabled.
 
-        If not specified and SELinuxMount feature gate is enabled, "MountOption" is used.
-        If not specified and SELinuxMount feature gate is disabled, "MountOption" is used for ReadWriteOncePod volumes
-        and "Recursive" for all other volumes.
+        If not specified, "MountOption" is used.
 
         This field affects only Pods that have SELinux label set, either in PodSecurityContext or in SecurityContext of all containers.
 
@@ -6227,7 +7199,7 @@ schema DragonflydbIoV1alpha1DragonflySpecResources:
         Claims lists the names of resources, defined in spec.resourceClaims,
         that are used by this container.
 
-        This is an alpha field and requires enabling the
+        This field depends on the
         DynamicResourceAllocation feature gate.
 
         This field is immutable. It can only be set for containers.
@@ -6339,15 +7311,13 @@ schema DragonflydbIoV1alpha1DragonflySpecSnapshotPersistentVolumeClaimSpec:
         volumeAttributesClassName may be used to set the VolumeAttributesClass used by this claim.
         If specified, the CSI driver will create or update the volume with the attributes defined
         in the corresponding VolumeAttributesClass. This has a different purpose than storageClassName,
-        it can be changed after the claim is created. An empty string value means that no VolumeAttributesClass
-        will be applied to the claim but it's not allowed to reset this field to empty string once it is set.
-        If unspecified and the PersistentVolumeClaim is unbound, the default VolumeAttributesClass
-        will be set by the persistentvolume controller if it exists.
+        it can be changed after the claim is created. An empty string or nil value indicates that no
+        VolumeAttributesClass will be applied to the claim. If the claim enters an Infeasible error state,
+        this field can be reset to its previous value (including nil) to cancel the modification.
         If the resource referred to by volumeAttributesClass does not exist, this PersistentVolumeClaim will be
         set to a Pending state, as reflected by the modifyVolumeStatus field, until such as a resource
         exists.
         More info: https://kubernetes.io/docs/concepts/storage/volume-attributes-classes/
-        (Beta) Using this field requires the VolumeAttributesClass feature gate to be enabled (off by default).
     volumeMode : str, default is Undefined, optional
         volumeMode defines what type of volume is required by the claim.
         Value of Filesystem is implied when not included in claim spec.
@@ -6371,8 +7341,8 @@ schema DragonflydbIoV1alpha1DragonflySpecSnapshotPersistentVolumeClaimSpecDataSo
     * An existing PVC (PersistentVolumeClaim)
     If the provisioner or an external controller can support the specified data source,
     it will create a new volume based on the contents of the specified data source.
-    When the AnyVolumeDataSource feature gate is enabled, dataSource contents will be copied to dataSourceRef,
-    and dataSourceRef contents will be copied to dataSource when dataSourceRef.namespace is not specified.
+    dataSource contents will be copied to dataSourceRef, and dataSourceRef contents will be
+    copied to dataSource when dataSourceRef.namespace is not specified.
     If the namespace is specified, then dataSourceRef will not be copied to dataSource.
 
     Attributes
@@ -6414,7 +7384,6 @@ schema DragonflydbIoV1alpha1DragonflySpecSnapshotPersistentVolumeClaimSpecDataSo
       specified.
     * While dataSource only allows local objects, dataSourceRef allows objects
       in any namespaces.
-    (Beta) Using this field requires the AnyVolumeDataSource feature gate to be enabled.
     (Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.
 
     Attributes
@@ -6442,7 +7411,7 @@ schema DragonflydbIoV1alpha1DragonflySpecSnapshotPersistentVolumeClaimSpecDataSo
 schema DragonflydbIoV1alpha1DragonflySpecSnapshotPersistentVolumeClaimSpecResources:
     r"""
     resources represents the minimum resources the volume should have.
-    If RecoverVolumeExpansionFailure feature is enabled users are allowed to specify resource requirements
+    Users are allowed to specify resource requirements
     that are lower than previous value but must still be higher than capacity recorded in the
     status field of the claim.
     More info: https://kubernetes.io/docs/concepts/storage/persistent-volumes#resources
@@ -6556,15 +7525,13 @@ schema DragonflydbIoV1alpha1DragonflySpecTieringPersistentVolumeClaimSpec:
         volumeAttributesClassName may be used to set the VolumeAttributesClass used by this claim.
         If specified, the CSI driver will create or update the volume with the attributes defined
         in the corresponding VolumeAttributesClass. This has a different purpose than storageClassName,
-        it can be changed after the claim is created. An empty string value means that no VolumeAttributesClass
-        will be applied to the claim but it's not allowed to reset this field to empty string once it is set.
-        If unspecified and the PersistentVolumeClaim is unbound, the default VolumeAttributesClass
-        will be set by the persistentvolume controller if it exists.
+        it can be changed after the claim is created. An empty string or nil value indicates that no
+        VolumeAttributesClass will be applied to the claim. If the claim enters an Infeasible error state,
+        this field can be reset to its previous value (including nil) to cancel the modification.
         If the resource referred to by volumeAttributesClass does not exist, this PersistentVolumeClaim will be
         set to a Pending state, as reflected by the modifyVolumeStatus field, until such as a resource
         exists.
         More info: https://kubernetes.io/docs/concepts/storage/volume-attributes-classes/
-        (Beta) Using this field requires the VolumeAttributesClass feature gate to be enabled (off by default).
     volumeMode : str, default is Undefined, optional
         volumeMode defines what type of volume is required by the claim.
         Value of Filesystem is implied when not included in claim spec.
@@ -6588,8 +7555,8 @@ schema DragonflydbIoV1alpha1DragonflySpecTieringPersistentVolumeClaimSpecDataSou
     * An existing PVC (PersistentVolumeClaim)
     If the provisioner or an external controller can support the specified data source,
     it will create a new volume based on the contents of the specified data source.
-    When the AnyVolumeDataSource feature gate is enabled, dataSource contents will be copied to dataSourceRef,
-    and dataSourceRef contents will be copied to dataSource when dataSourceRef.namespace is not specified.
+    dataSource contents will be copied to dataSourceRef, and dataSourceRef contents will be
+    copied to dataSource when dataSourceRef.namespace is not specified.
     If the namespace is specified, then dataSourceRef will not be copied to dataSource.
 
     Attributes
@@ -6631,7 +7598,6 @@ schema DragonflydbIoV1alpha1DragonflySpecTieringPersistentVolumeClaimSpecDataSou
       specified.
     * While dataSource only allows local objects, dataSourceRef allows objects
       in any namespaces.
-    (Beta) Using this field requires the AnyVolumeDataSource feature gate to be enabled.
     (Alpha) Using the namespace field of dataSourceRef requires the CrossNamespaceVolumeDataSource feature gate to be enabled.
 
     Attributes
@@ -6659,7 +7625,7 @@ schema DragonflydbIoV1alpha1DragonflySpecTieringPersistentVolumeClaimSpecDataSou
 schema DragonflydbIoV1alpha1DragonflySpecTieringPersistentVolumeClaimSpecResources:
     r"""
     resources represents the minimum resources the volume should have.
-    If RecoverVolumeExpansionFailure feature is enabled users are allowed to specify resource requirements
+    Users are allowed to specify resource requirements
     that are lower than previous value but must still be higher than capacity recorded in the
     status field of the claim.
     More info: https://kubernetes.io/docs/concepts/storage/persistent-volumes#resources
@@ -6737,9 +7703,10 @@ schema DragonflydbIoV1alpha1DragonflySpecTolerationsItems0:
         If the key is empty, operator must be Exists; this combination means to match all values and all keys.
     operator : str, default is Undefined, optional
         Operator represents a key's relationship to the value.
-        Valid operators are Exists and Equal. Defaults to Equal.
+        Valid operators are Exists, Equal, Lt, and Gt. Defaults to Equal.
         Exists is equivalent to wildcard for value, so that a pod can
         tolerate all taints of a particular category.
+        Lt and Gt perform numeric comparisons (requires feature gate TaintTolerationComparisonOperators).
     tolerationSeconds : int, default is Undefined, optional
         TolerationSeconds represents the period of time the toleration (which must be
         of effect NoExecute, otherwise this field is ignored) tolerates the taint. By default,
@@ -6819,7 +7786,6 @@ schema DragonflydbIoV1alpha1DragonflySpecTopologySpreadConstraintsItems0:
         - Ignore: nodeAffinity/nodeSelector are ignored. All nodes are included in the calculations.
 
         If this value is nil, the behavior is equivalent to the Honor policy.
-        This is a beta-level feature default enabled by the NodeInclusionPolicyInPodTopologySpread feature flag.
     nodeTaintsPolicy : str, default is Undefined, optional
         NodeTaintsPolicy indicates how we will treat node taints when calculating
         pod topology spread skew. Options are:
@@ -6828,7 +7794,6 @@ schema DragonflydbIoV1alpha1DragonflySpecTopologySpreadConstraintsItems0:
         - Ignore: node taints are ignored. All nodes are included.
 
         If this value is nil, the behavior is equivalent to the Ignore policy.
-        This is a beta-level feature default enabled by the NodeInclusionPolicyInPodTopologySpread feature flag.
     topologyKey : str, default is Undefined, required
         TopologyKey is the key of node labels. Nodes that have a label with this key
         and identical values are considered to be in the same topology.
@@ -6924,9 +7889,11 @@ schema DragonflydbIoV1alpha1DragonflyStatus:
     phase : str, default is Undefined, optional
         Status of the Dragonfly Instance
         It can be one of the following:
-        - "ready": The Dragonfly instance is ready to serve requests
-        - "configuring-replication": The controller is updating the master of the Dragonfly instance
-        - "resources-created": The Dragonfly instance resources were created but not yet configured
+        - "Ready": The Dragonfly instance is ready to serve requests
+        - "NotReady": The Dragonfly instance was ready but has no healthy master
+        - "Configuring": The controller is updating the master of the Dragonfly instance
+        - "RollingUpdate": The Dragonfly instance pods are being updated to a new version
+        - "ResourcesCreated": The Dragonfly instance resources were created but not yet configured
     """
     isRollingUpdate?: bool
     phase?: str
