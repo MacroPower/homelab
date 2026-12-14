@@ -415,33 +415,8 @@ hass_state = hstate.State {
             match = {id = "53451ddeac574db2b1a0654e8e29b0ac"}
             area = "office"
         }
-        # Hue ambiance lamp 3 (Signify Netherlands B.V. Hue ambiance lamp)
-        hue_ambiance_lamp_3 = {
-            match = {id = "f8cb71d422e81e9be24b2507031bd56d"}
-            area = "office"
-        }
         # Offline since the move. Give each one an area here when it is back
         # online, because the apply clears an area set in the UI.
-        # Hue white lamp 1 (Signify Netherlands B.V. Hue white lamp)
-        hue_white_lamp_1 = {
-            match = {id = "77225322c59741101cb9160da06ae349"}
-            area = None
-        }
-        # Hue white lamp 2 (Signify Netherlands B.V. Hue white lamp)
-        hue_white_lamp_2 = {
-            match = {id = "86f494ac914a9dd49ddddd775f0ba3de"}
-            area = None
-        }
-        # Hue white lamp 3 (Signify Netherlands B.V. Hue white lamp)
-        hue_white_lamp_3 = {
-            match = {id = "28ac6f740a45a7d135661e444a18ba1f"}
-            area = None
-        }
-        # Hue white lamp 4 (Signify Netherlands B.V. Hue white lamp)
-        hue_white_lamp_4 = {
-            match = {id = "2930d21fef9f437bd13b369b7a0ddfa1"}
-            area = None
-        }
         # Hue color lamp 4 (Signify Netherlands B.V. Hue color lamp)
         hue_color_lamp_4 = {
             match = {id = "ee75e073d44419f6c6b8aa346aa9488c"}
