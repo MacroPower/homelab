@@ -293,17 +293,17 @@ hass_state = hstate.State {
             match = {id = "cf3108bd1f726bd9fcc49183826226f2"}
             area = "bedroom_hallway"
         }
+        # mmWave Dimmer (Inovelli VZW32-SN)
+        mmwave_dimmer_2 = {
+            match = {id = "80368f38c857f1b3b5ca626dfc0d8cbd"}
+            name = "Bedroom Hallway mmWave Dimmer"
+            area = "bedroom_hallway"
+        }
         # Area: Primary Bedroom
         # mmWave Dimmer (Inovelli VZW32-SN)
         mmwave_dimmer = {
             match = {id = "f8b41b15b572e8f6e552fc32cc89a750"}
             name = "Primary Bedroom mmWave Dimmer"
-            area = "primary_bedroom"
-        }
-        # mmWave Dimmer (Inovelli VZW32-SN)
-        mmwave_dimmer_2 = {
-            match = {id = "80368f38c857f1b3b5ca626dfc0d8cbd"}
-            name = "Primary Bedroom mmWave Dimmer 2"
             area = "primary_bedroom"
         }
         # 2-1 Dimmer (Inovelli VZW31-SN)
