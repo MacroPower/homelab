@@ -720,12 +720,6 @@ hass_state = hstate.State {
             autoUpdate = True
             network = {"80/tcp" = 80}
         }
-        # Get HACS
-        cb646a50_get = {
-            version = "1.3.1"
-            boot = "manual"
-            autoUpdate = False
-        }
         # Z-Wave JS
         # Options not imported, because they can hold secrets or free text: lr_s2_access_control_key, lr_s2_authenticated_key, network_key, s0_legacy_key, s2_access_control_key, s2_authenticated_key, s2_unauthenticated_key
         core_zwave_js = {
@@ -753,7 +747,7 @@ hass_state = hstate.State {
             started = True
         }
     }
-    appRepositories = ["https://github.com/hacs/addons"]
+    appRepositories = []
     marketplace = {
         "jeppesens/eufy-clean" = {
             category = "integration"
