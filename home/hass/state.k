@@ -86,6 +86,10 @@ hass_state = hstate.State {
             icon = "mdi:stairs"
             aliases = ["landing", "hallway", "stairs"]
         }
+        bedroom_hallway = {
+            name = "Bedroom Hallway"
+            floor = "second_floor"
+        }
         primary_bedroom = {
             name = "Primary Bedroom"
             floor = "second_floor"
@@ -268,6 +272,27 @@ hass_state = hstate.State {
             match = {id = "f0d76ee4f66105d5678cd9fc0b5b2e5f"}
             area = "upstairs_hall"
         }
+        # Area: Bedroom Hallway
+        # Bedroom Hallway (Signify Netherlands B.V. Room)
+        bedroom_hallway = {
+            match = {id = "84b4ed53d61ea6bba7962d4fd6af01cc"}
+            area = "bedroom_hallway"
+        }
+        # Hue color downlight 5 (Signify Netherlands B.V. Hue color downlight)
+        hue_color_downlight_5 = {
+            match = {id = "b692dd445e7f8e53bd939fa83cfecf9f"}
+            area = "bedroom_hallway"
+        }
+        # Hue color downlight 6 (Signify Netherlands B.V. Hue color downlight)
+        hue_color_downlight_6 = {
+            match = {id = "02ef5ea13a0d1108aea30495481e222c"}
+            area = "bedroom_hallway"
+        }
+        # Hue color downlight 7 (Signify Netherlands B.V. Hue color downlight)
+        hue_color_downlight_7 = {
+            match = {id = "cf3108bd1f726bd9fcc49183826226f2"}
+            area = "bedroom_hallway"
+        }
         # Area: Primary Bedroom
         # mmWave Dimmer (Inovelli VZW32-SN)
         mmwave_dimmer = {
@@ -310,21 +335,6 @@ hass_state = hstate.State {
         # Hue color downlight 4 (Signify Netherlands B.V. Hue color downlight)
         hue_color_downlight_4 = {
             match = {id = "613c74e9dde6b775b142b3a1a1e8e4ad"}
-            area = "primary_bedroom"
-        }
-        # Hue color downlight 5 (Signify Netherlands B.V. Hue color downlight)
-        hue_color_downlight_5 = {
-            match = {id = "b692dd445e7f8e53bd939fa83cfecf9f"}
-            area = "primary_bedroom"
-        }
-        # Hue color downlight 6 (Signify Netherlands B.V. Hue color downlight)
-        hue_color_downlight_6 = {
-            match = {id = "02ef5ea13a0d1108aea30495481e222c"}
-            area = "primary_bedroom"
-        }
-        # Hue color downlight 7 (Signify Netherlands B.V. Hue color downlight)
-        hue_color_downlight_7 = {
-            match = {id = "cf3108bd1f726bd9fcc49183826226f2"}
             area = "primary_bedroom"
         }
         # Hue color spotlight 1 (Signify Netherlands B.V. Hue color downlight)
@@ -399,6 +409,21 @@ hass_state = hstate.State {
             match = {id = "7eee832afb57cadcf133f8bb45b4e7ac"}
             area = "primary_bathroom"
         }
+        # Hue color downlight 9 (Signify Netherlands B.V. Hue color downlight)
+        hue_color_downlight_9 = {
+            match = {id = "35f199301b094ce7fb522ddbc4bc20e2"}
+            area = "primary_bathroom"
+        }
+        # Hue color downlight 10 (Signify Netherlands B.V. Hue color downlight)
+        hue_color_downlight_10 = {
+            match = {id = "700284c90d5ef41950b57fbff0fdecf9"}
+            area = "primary_bathroom"
+        }
+        # Hue color lamp 10 (Signify Netherlands B.V. Hue color lamp)
+        hue_color_lamp_10 = {
+            match = {id = "aabe01cc6f91bd6ed47ea4e840969364"}
+            area = "primary_bathroom"
+        }
         # Area: Office
         # Office (Signify Netherlands B.V. Room)
         office = {
@@ -415,18 +440,59 @@ hass_state = hstate.State {
             match = {id = "53451ddeac574db2b1a0654e8e29b0ac"}
             area = "office"
         }
-        # Offline since the move. Give each one an area here when it is back
-        # online, because the apply clears an area set in the UI.
-        # Hue color lamp 4 (Signify Netherlands B.V. Hue color lamp)
-        hue_color_lamp_4 = {
-            match = {id = "ee75e073d44419f6c6b8aa346aa9488c"}
-            area = None
+        # Festavia string lights 1 (Signify Netherlands B.V. Festavia string lights)
+        festavia_string_lights_1 = {
+            match = {id = "58d6498d44cc519fd72166b28592c06f"}
+            area = "office"
+        }
+        # Area: Lower Patio
+        # Patio (Signify Netherlands B.V. Room)
+        patio = {
+            match = {id = "07474f91afc8ec91e7670c5e97160a30"}
+            area = "lower_patio"
         }
         # Hue color lamp 3 (Signify Netherlands B.V. Hue color lamp)
         hue_color_lamp_3 = {
             match = {id = "a07c0dc60e4b498c6b4a2fb60b343fec"}
-            area = None
+            area = "lower_patio"
         }
+        # Hue color lamp 4 (Signify Netherlands B.V. Hue color lamp)
+        hue_color_lamp_4 = {
+            match = {id = "ee75e073d44419f6c6b8aa346aa9488c"}
+            area = "lower_patio"
+        }
+        # Hue color lamp 9 (Signify Netherlands B.V. Hue color lamp)
+        hue_color_lamp_9 = {
+            match = {id = "b01fa897d145081d6cd557d16b59338a"}
+            area = "lower_patio"
+        }
+        # Festavia string lights 2 (Signify Netherlands B.V. Festavia string lights)
+        festavia_string_lights_2 = {
+            match = {id = "008d4915699605e558735ce254f9e5cd"}
+            area = "lower_patio"
+        }
+        # Festavia string lights 3 (Signify Netherlands B.V. Festavia string lights)
+        festavia_string_lights_3 = {
+            match = {id = "1c9ded75faff1f15d15cf2ec72c40122"}
+            area = "lower_patio"
+        }
+        # Festavia bulb string light 1 (Signify Netherlands B.V. Festavia bulb string light)
+        festavia_bulb_string_light_1 = {
+            match = {id = "12782bad4b0e0bd45957a5b9c43000c3"}
+            area = "lower_patio"
+        }
+        # Festavia globe string lights 1 (Signify Netherlands B.V. Festavia bulb string light)
+        festavia_globe_string_lights_1 = {
+            match = {id = "1dfd78fdd3bc0c3d5771e135afeabefb"}
+            area = "lower_patio"
+        }
+        # Festavia permanent 1 (Signify Netherlands B.V. Festavia permanent)
+        festavia_permanent_1 = {
+            match = {id = "ed28df2f6bc6f90e1ae48a2701d2354c"}
+            area = "lower_patio"
+        }
+        # Offline since the move. Give each one an area here when it is back
+        # online, because the apply clears an area set in the UI.
         # Hue color lamp 1 (Signify Netherlands B.V. Hue color lamp)
         hue_color_lamp_1_2 = {
             match = {id = "ae5e6765a5c84ed1be7d9c7cba64bc72"}
