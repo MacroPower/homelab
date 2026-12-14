@@ -35,7 +35,7 @@ from relay import Relay  # noqa: E402
 
 pytestmark = pytest.mark.e2e
 
-IMAGE = os.environ.get("HASS_IMAGE", "ghcr.io/home-assistant/home-assistant:2026.10.4")
+IMAGE = os.environ.get("HASS_IMAGE", "ghcr.io/home-assistant/home-assistant:2026.12.2")
 CONFIG = """\
 homeassistant:
   name: haconfig e2e

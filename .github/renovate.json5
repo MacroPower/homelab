@@ -41,7 +41,7 @@
     },
     {
       // A `# renovate:` comment directly above a `version = "..."` line in
-      // home/hass/*.k pins a HACS repository or a Supervisor app. hass:import
+      // home/hass/*.k pins a Marketplace repository or a Supervisor app. hass:import
       // writes the comments. packageName is optional, and versioning
       // defaults to semver-coerced.
       customType: "regex",

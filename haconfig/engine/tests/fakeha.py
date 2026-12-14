@@ -1,4 +1,4 @@
-"""A fake HA that follows the registry rules of HA 2026.10.4.
+"""A fake HA that follows the registry rules of HA 2026.12.2.
 
 It copies the rules that matter to a plan and an apply:
 - name uniqueness by casefolded name without whitespace
@@ -50,7 +50,7 @@ class FakeHA:
     ha_version = "fake"
 
     def __init__(self, areas=(), floors=(), labels=(), categories=None, entities=(), devices=(), entries=(),
-                 apps=None, store=None, repositories=(), hacs=None, http=None, zwave=None) -> None:
+                 apps=None, store=None, repositories=(), marketplace=None, http=None, zwave=None) -> None:
         self.data: dict[str, dict[str, dict[str, Any]]] = {"areas": {}, "floors": {}, "labels": {}}
         for coll, id_field, objects in (("areas", "area_id", areas), ("floors", "floor_id", floors), ("labels", "label_id", labels)):
             for obj in objects:
@@ -65,7 +65,9 @@ class FakeHA:
         self.apps = copy.deepcopy(apps) if apps is not None else None
         self.store = copy.deepcopy(store or {})
         self.repositories = [copy.deepcopy(r) for r in repositories]
-        self.hacs_repos = copy.deepcopy(hacs) if hacs is not None else None
+        # marketplace lists the Marketplace repositories, or is None for an HA without a Marketplace.
+        self.marketplace_repos = copy.deepcopy(marketplace) if marketplace is not None else None
+        self.marketplace_info = {"warning_accepted": True, "github_connected": True}
         self.http = copy.deepcopy(http)
         # zwave maps a device id to its `zwave_js/get_config_parameters` result.
         self.zwave = copy.deepcopy(zwave or {})
@@ -83,7 +85,7 @@ class FakeHA:
         return {normalize_name(o["name"]) for i, o in self.data[coll].items() if i != skip}
 
     async def call(self, command: str, *, wait: float | None = None, **fields: Any) -> Any:
-        if not command.endswith("/list") and command not in ("get_states", "zwave_js/get_config_parameters"):
+        if not command.endswith("/list") and command not in ("get_states", "zwave_js/get_config_parameters", "marketplace/info"):
             self.writes.append((command, copy.deepcopy(fields)))
         if command == "get_states":
             return []
@@ -91,8 +93,8 @@ class FakeHA:
             if self.apps is None:
                 raise HAError(command, "unknown_command", "Unknown command.")
             return self._supervisor(fields["method"], fields["endpoint"], fields.get("data"))
-        if command.startswith("hacs/"):
-            return self._hacs(command, fields)
+        if command.startswith("marketplace/"):
+            return self._marketplace(command, fields)
         if command.startswith("zwave_js/"):
             return self._zwave(command, fields)
         if command == "http/config":
@@ -235,28 +237,34 @@ class FakeHA:
                 return {}
         raise NotImplementedError(f"{method} {endpoint}")
 
-    def _hacs(self, command: str, fields: dict[str, Any]) -> Any:
-        if self.hacs_repos is None:
+    def _marketplace(self, command: str, fields: dict[str, Any]) -> Any:
+        if self.marketplace_repos is None:
             raise HAError(command, "unknown_command", "Unknown command.")
-        if command == "hacs/info":
-            return {"stage": "running", "disabled_reason": None, "version": "2.0.5"}
-        if command == "hacs/repositories/list":
-            return copy.deepcopy(self.hacs_repos)
-        if command == "hacs/repositories/add":
-            new_id = str(9000 + len(self.hacs_repos))
-            self.hacs_repos.append({"id": new_id, "full_name": fields["repository"], "category": fields["category"], "installed": False,
-                                    "installed_version": "", "custom": True})
-            return {}
-        repo = next(r for r in self.hacs_repos if r["id"] == fields["repository"])
-        if command == "hacs/repository/download":
+        if command == "marketplace/info":
+            return {"stage": "running", "disabled_reason": None, "version": "fake", **self.marketplace_info}
+        if command == "marketplace/repositories/list":
+            return copy.deepcopy(self.marketplace_repos)
+        if command in ("marketplace/repositories/add", "marketplace/repository/install") and not self.marketplace_info["warning_accepted"]:
+            raise HAError(command, "warning_not_accepted", "Accept the Marketplace warning first.")
+        if command == "marketplace/repositories/add":
+            new_id = str(9000 + len(self.marketplace_repos))
+            self.marketplace_repos.append({"id": new_id, "full_name": fields["repository"], "category": fields["category"], "installed": False,
+                                           "installed_version": None, "custom": True, "domain": None})
+            return None
+        repo = next(r for r in self.marketplace_repos if r["id"] == fields["repository"])
+        if command == "marketplace/repository/install":
             repo.update({"installed": True, "installed_version": fields["version"]})
-            return {}
-        if command == "hacs/repository/remove":
-            repo.update({"installed": False, "installed_version": ""})
-            return {}
-        if command == "hacs/repositories/remove":
-            self.hacs_repos.remove(repo)
-            return {}
+            return None
+        if command == "marketplace/repository/uninstall":
+            if repo["category"] == "integration" and any(e["domain"] == repo.get("domain") for e in self.entries):
+                raise HAError(command, "repository_in_use", "Remove its config entries first.")
+            repo.update({"installed": False, "installed_version": None})
+            return None
+        if command == "marketplace/repositories/remove":
+            if repo["installed"]:
+                raise HAError(command, "repository_installed", "Uninstall it first.")
+            self.marketplace_repos.remove(repo)
+            return None
         raise NotImplementedError(command)
 
     def _entity_update(self, command: str, fields: dict[str, Any]) -> Any:

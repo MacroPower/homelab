@@ -8,7 +8,7 @@ import pytest
 
 from hastate import apps
 from hastate.apply import ApplyError, apply, steps
-from hastate.hacs import restart_needed
+from hastate.marketplace import restart_needed
 from hastate.http import effective, normalize, same_url, target_url
 from hastate.kclgen import generate
 from hastate.live import read_live
@@ -39,18 +39,19 @@ def home(**extra) -> FakeHA:
                                   "schema": [{"name": "logins", "type": "schema"}, {"name": "require_certificate", "type": "boolean"}],
                                   "network": {"1883/tcp": 1883}}},
         repositories=[{"slug": "core", "source": "core"}, {"slug": "cb646a50", "source": "https://github.com/hacs/addons"}],
-        hacs=[
-            {"id": "172733314", "full_name": "hacs/integration", "category": "integration", "installed": True, "installed_version": "2.0.5", "custom": False},
-            {"id": "920548382", "full_name": "jeppesens/eufy-clean", "category": "integration", "installed": True, "installed_version": "v1.13.1", "custom": False},
-            {"id": "111", "full_name": "thomasloven/lovelace-card-mod", "category": "plugin", "installed": False, "installed_version": "", "custom": False},
+        marketplace=[
+            {"id": "920548382", "full_name": "jeppesens/eufy-clean", "category": "integration", "installed": True, "installed_version": "v1.13.1",
+             "custom": False, "domain": "robovac_mqtt"},
+            {"id": "111", "full_name": "thomasloven/lovelace-card-mod", "category": "plugin", "installed": False, "installed_version": None,
+             "custom": False, "domain": None},
         ],
         http={
             "stable": {"server_port": 443, "ssl_certificate": "/ssl/fullchain.pem", "ssl_key": "/ssl/privkey.pem", "cors_allowed_origins": ["https://cast.home-assistant.io"],
-                       "login_attempts_threshold": -1, "ip_ban_enabled": True, "use_x_frame_options": True, "ssl_profile": "modern",
+                       "login_attempts_threshold": -1, "ip_ban_enabled": True, "use_x_frame_options": True, "ssl_profile": "intermediate_v6",
                        "created_at": "x", "error": None, "error_message": None},
             "pending": None, "revert_at": None, "active_config_type": "stable",
             "default": {"server_port": 80, "cors_allowed_origins": ["https://cast.home-assistant.io"], "login_attempts_threshold": -1, "ip_ban_enabled": True,
-                        "ssl_profile": "modern", "use_x_frame_options": True, "created_at": "y", "error": None, "error_message": None},
+                        "ssl_profile": "intermediate_v6", "use_x_frame_options": True, "created_at": "y", "error": None, "error_message": None},
         },
         **extra,
     )
@@ -132,11 +133,10 @@ def test_unmanaged_and_pruned_apps_and_repositories():
     assert {r["source"] for r in ha.repositories} == {"core", "https://github.com/esphome/home-assistant-addon"}
 
 
-def test_hacs_install_update_and_prune():
+def test_marketplace_install_update_and_prune():
     ha = home()
     desired = state(
-        hacs={
-            "hacs/integration": {"category": "integration", "version": "2.0.5"},
+        marketplace={
             "Jeppesens/Eufy-Clean": {"category": "integration", "version": "v1.14.0"},
             "thomasloven/lovelace-card-mod": {"category": "plugin", "version": "v4.0.0"},
             "someone/custom": {"category": "theme", "version": "1.0"},
@@ -144,28 +144,51 @@ def test_hacs_install_update_and_prune():
     )
     before, after = converge(ha, desired)
     assert {(c.action, c.address) for c in before.actions} == {
-        ("update", "hacs.Jeppesens/Eufy-Clean"), ("create", "hacs.thomasloven/lovelace-card-mod"), ("create", "hacs.someone/custom")
+        ("update", "marketplace.Jeppesens/Eufy-Clean"), ("create", "marketplace.thomasloven/lovelace-card-mod"), ("create", "marketplace.someone/custom")
     }
     assert after.actions == []
-    custom = next(r for r in ha.hacs_repos if r["full_name"] == "someone/custom")
+    custom = next(r for r in ha.marketplace_repos if r["full_name"] == "someone/custom")
     assert custom["installed"] and custom["installed_version"] == "1.0"
-    pruned = planned(ha, {**desired, "hacs": {"hacs/integration": desired["hacs"]["hacs/integration"]}, "prune": ["hacs"]})
-    assert {c.address for c in pruned.actions} == {"hacs.jeppesens/eufy-clean", "hacs.thomasloven/lovelace-card-mod", "hacs.someone/custom"}
+    pruned = planned(ha, {**desired, "marketplace": {}, "prune": ["marketplace"]})
+    assert {c.address for c in pruned.actions} == {
+        "marketplace.jeppesens/eufy-clean", "marketplace.thomasloven/lovelace-card-mod", "marketplace.someone/custom"
+    }
+    run(apply(ha, pruned, log=lambda _: None))
+    assert [r["full_name"] for r in ha.marketplace_repos if r["installed"]] == []
+    assert "someone/custom" not in {r["full_name"] for r in ha.marketplace_repos}
 
 
-def test_hacs_self_never_pruned_and_runs_first():
+def test_marketplace_missing_is_a_problem():
     ha = home()
-    pruned = planned(ha, state(hacs={}, prune=["hacs"]))
-    assert "hacs.hacs/integration" not in {c.address for c in pruned.actions}
-    order = planned(ha, state(hacs={"jeppesens/eufy-clean": {"category": "integration", "version": "v2"}, "hacs/integration": {"category": "integration", "version": "2.1.0"}}))
-    assert [s.description for s in steps(order)][0] == "download hacs.hacs/integration 2.1.0"
+    ha.marketplace_repos = None
+    result = planned(ha, state(marketplace={}))
+    assert any("HA has no Marketplace" in p for p in result.problems)
 
 
-def test_hacs_missing_is_a_problem():
+def test_marketplace_install_needs_the_accepted_warning():
     ha = home()
-    ha.hacs_repos = None
-    result = planned(ha, state(hacs={}))
-    assert any("HACS is not installed" in p for p in result.problems)
+    ha.marketplace_info["warning_accepted"] = False
+    unchanged = planned(ha, state(marketplace={"jeppesens/eufy-clean": {"category": "integration", "version": "v1.13.1"}}))
+    assert unchanged.problems == []
+    changed = planned(ha, state(marketplace={"jeppesens/eufy-clean": {"category": "integration", "version": "v1.14.0"}}))
+    assert any("has not accepted the Marketplace warning" in p for p in changed.problems)
+
+
+def test_marketplace_add_needs_github():
+    ha = home()
+    ha.marketplace_info["github_connected"] = False
+    install = planned(ha, state(marketplace={"thomasloven/lovelace-card-mod": {"category": "plugin", "version": "v4.0.0"}}))
+    assert install.problems == []
+    add = planned(ha, state(marketplace={"someone/custom": {"category": "theme", "version": "1.0"}}))
+    assert any("needs a GitHub connection" in p for p in add.problems)
+
+
+def test_marketplace_prune_of_an_integration_in_use_is_a_problem():
+    ha = home()
+    ha.entries.append({"entry_id": "01EUFY", "domain": "robovac_mqtt", "title": "Eufy", "source": "user", "disabled_by": None})
+    pruned = planned(ha, state(marketplace={}, prune=["marketplace"]))
+    assert any("delete the 'robovac_mqtt' entries first" in p for p in pruned.problems)
+    assert "marketplace.jeppesens/eufy-clean" not in {c.address for c in pruned.actions}
 
 
 def test_http_matches_stable_and_diffs_against_defaults():
@@ -273,17 +296,17 @@ def test_once_apps_import_without_started_or_watchdog():
     assert "started" not in block and "watchdog" not in block
 
 
-def test_hacs_deletes_carry_their_category():
+def test_marketplace_deletes_carry_their_category():
     ha = home()
-    ha.hacs_repos[2].update({"installed": True, "installed_version": "v3.0.0"})
-    pruned = planned(ha, state(hacs={"hacs/integration": {"category": "integration", "version": "2.0.5"}, "jeppesens/eufy-clean": {"category": "integration", "version": "v1.13.1"}}, prune=["hacs"]))
-    assert [c.address for c in pruned.actions] == ["hacs.thomasloven/lovelace-card-mod"]
+    ha.marketplace_repos[1].update({"installed": True, "installed_version": "v3.0.0"})
+    pruned = planned(ha, state(marketplace={"jeppesens/eufy-clean": {"category": "integration", "version": "v1.13.1"}}, prune=["marketplace"]))
+    assert [c.address for c in pruned.actions] == ["marketplace.thomasloven/lovelace-card-mod"]
     assert not restart_needed(pruned.actions)
 
 
-def test_hacs_short_commits_import_without_renovate():
+def test_marketplace_short_commits_import_without_renovate():
     ha = home()
-    ha.hacs_repos[2].update({"installed": True, "installed_version": "abc1234"})
+    ha.marketplace_repos[1].update({"installed": True, "installed_version": "abc1234"})
     text = generate(run(read_live(ha, None)), "u")
     block = text[text.index('"thomasloven/lovelace-card-mod" = {'):]
     block = block[: block.index("}")]

@@ -76,7 +76,7 @@ OWNED_FILES = {"configuration.yaml", "secrets.example.yaml", ".gitignore"}
 """The top-level files that a render can write. Every other owned path is the package directory."""
 
 HA_DIRS = {".storage", ".cloud", "custom_components", "blueprints", "www", "themes", "deps", "tts", "image", "backups"}
-"""Directories that HA, HACS, or the Supervisor fill, which the package directory must never be."""
+"""Directories that HA, its Marketplace, or the Supervisor fill, which the package directory must never be."""
 
 NO_RELOAD_NEEDED = {"http"}
 """Domains whose YAML HA ignores. HA 2026.8 and later keep the HTTP config in .storage."""

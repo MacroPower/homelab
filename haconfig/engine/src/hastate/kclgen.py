@@ -6,7 +6,7 @@ import json
 import re
 from typing import Any
 
-from hastate import apps, hacs, http
+from hastate import apps, http
 from hastate.plan import AREAS, FLOORS, LABELS, Live, normalize
 
 # Each KCL field name with the registry field it renders to. The order is the
@@ -290,7 +290,7 @@ def _apps(live: Live) -> list[tuple[str, list[str], dict[str, Any]]]:
 
 
 COMMIT = re.compile(r"(?=[0-9]*[a-f])[0-9a-f]{7,40}")
-"""A commit hash. HACS reports the installed commit of a repository without releases, often in its 7-character short form.
+"""A commit hash. The Marketplace reports the installed commit of a repository without releases, often in its 7-character short form.
 
 A release tag made only of digits, such as `20240115`, is not a commit, so a
 commit must hold a letter. A short commit made only of digits gets the
@@ -298,19 +298,19 @@ Renovate comment, and Renovate then finds no release for it.
 """
 
 
-def _hacs(live: Live) -> list[str]:
-    """Return the installed HACS repositories, each with a Renovate comment above a release version."""
-    repos = sorted((r for r in live.hacs or [] if r.get("installed")), key=lambda r: r["full_name"].lower())
+def _marketplace(live: Live) -> list[str]:
+    """Return the installed Marketplace repositories, each with a Renovate comment above a release version."""
+    repos = sorted((r for r in live.marketplace or [] if r.get("installed")), key=lambda r: r["full_name"].lower())
     if not repos:
-        return ["    hacs = {}"]
-    lines = ["    hacs = {"]
+        return ["    marketplace = {}"]
+    lines = ["    marketplace = {"]
     for repo in repos:
         version = repo.get("installed_version") or ""
         lines += [f"        {kcl_key(repo['full_name'])} = {{", f"            category = {kcl_value(repo['category'])}"]
         if not COMMIT.fullmatch(version):
             lines.append("            # " + comment(RENOVATE.format(datasource="github-releases", dep=repo["full_name"])))
         elif len(version) < 40:
-            lines.append("            # HACS reports a short commit; replace it with the full 40-character commit hash")
+            lines.append("            # The Marketplace reports a short commit; replace it with the full 40-character commit hash")
         lines += [f"            version = {kcl_value(version)}", "        }"]
     lines.append("    }")
     return lines
@@ -366,8 +366,8 @@ def generate(live: Live, url: str, variable: str = "hass_state") -> str:
         if private:
             lines.append(f"    # Repositories not imported, because their URLs hold credentials: {comment(', '.join(private))}")
         lines.append(f"    appRepositories = {kcl_value(sorted(u for u in custom if not apps.has_credentials(u)))}")
-    if live.hacs_info is not None:
-        lines += _hacs(live)
+    if live.marketplace_info is not None:
+        lines += _marketplace(live)
     if live.http is not None:
         lines += _http(live)
     lines.append("}")

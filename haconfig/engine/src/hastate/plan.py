@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from hastate import apps, hacs, http, settings
+from hastate import apps, http, marketplace, settings
 from hastate.model import (  # noqa: F401  re-exported for callers of hastate.plan
     STATE_FORMAT,
     Registry,
@@ -93,8 +93,8 @@ def plan(desired: dict[str, Any], live: Live, url: str = "") -> Plan:
         result.changes += changes
         result.problems += problems
     result.changes += app_changes
-    if hacs.HACS in desired:
-        changes, problems, warnings = hacs.plan_hacs(desired[hacs.HACS], live, hacs.HACS in prune)
+    if marketplace.MARKETPLACE in desired:
+        changes, problems, warnings = marketplace.plan_marketplace(desired[marketplace.MARKETPLACE], live, marketplace.MARKETPLACE in prune)
         result.changes += changes
         result.problems += problems
         result.warnings += warnings

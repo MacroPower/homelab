@@ -6,7 +6,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from hastate import apps, hacs, settings
+from hastate import apps, marketplace, settings
 from hastate.client import Client
 from hastate.model import (
     category_key,
@@ -148,7 +148,7 @@ def steps(plan: Plan) -> list[Step]:
         out.append(Step(f"update {c.address}", "config/entity_registry/update", fields, category_names="categories" in fields))
 
     out += _app_steps(actions)
-    out += _hacs_steps(actions)
+    out += _marketplace_steps(actions)
     return out
 
 
@@ -206,16 +206,16 @@ def _app_steps(actions: list[Any]) -> list[Step]:
     return out
 
 
-def _hacs_steps(actions: list[Any]) -> list[Step]:
-    """Return the HACS steps, with HACS's own repository first, because its update can change the commands the others use."""
-    mine = [c for c in actions if c.collection == hacs.HACS]
-    mine.sort(key=lambda c: c.key.lower() != hacs.SELF)
+def _marketplace_steps(actions: list[Any]) -> list[Step]:
+    """Return the Marketplace steps: the installs and updates, then the uninstalls."""
+    mine = [c for c in actions if c.collection == marketplace.MARKETPLACE]
     out: list[Step] = []
-    for c in mine:
-        if c.action in ("create", "update"):
-            out.append(Step(f"download {c.address} {c.target['version']}", "hacs/repository/download", run=lambda cl, t=c.target: hacs.install(cl, t)))
-        elif c.action == "delete":
-            out.append(Step(f"remove {c.address}", "hacs/repository/remove", run=lambda cl, t=c.target: hacs.remove(cl, t)))
+    for c in (c for c in mine if c.action in ("create", "update")):
+        out.append(
+            Step(f"install {c.address} {c.target['version']}", "marketplace/repository/install", run=lambda cl, t=c.target: marketplace.install(cl, t))
+        )
+    for c in (c for c in mine if c.action == "delete"):
+        out.append(Step(f"uninstall {c.address}", "marketplace/repository/uninstall", run=lambda cl, t=c.target: marketplace.remove(cl, t)))
     return out
 
 

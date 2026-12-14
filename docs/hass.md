@@ -2,7 +2,7 @@
 
 The Home Assistant (HA) config for the Pi lives in KCL under `home/hass/`, and the `haconfig/` library renders it into a complete HA config directory. `task hass:render` writes that directory under the gitignored `.cache/`, and `task hass:gate` validates the library and `home/hass/` against the pinned HA release. `task hass:deploy` uploads the directory to the Pi over SSH, as [Delivery](#delivery) describes. `task hass:upgrade` installs the pinned HA release on the Pi, as [Upgrades](#upgrades) describes.
 
-The registries that HA keeps in `.storage`, such as floors, areas, and devices, are not YAML, and neither are the Supervisor apps, HACS, or the HTTP config. `home/hass/state.k` declares them, and `task hass:apply` writes them through HA's API, as [Registry State](#registry-state) describes.
+The registries that HA keeps in `.storage`, such as floors, areas, and devices, are not YAML, and neither are the Supervisor apps, the Marketplace, or the HTTP config. `home/hass/state.k` declares them, and `task hass:apply` writes them through HA's API, as [Registry State](#registry-state) describes.
 
 This page covers the user config, the rules it must follow, and the tasks. The [haconfig README](../haconfig/README.md) describes the library's models.
 
@@ -214,7 +214,7 @@ Check failed on the condition: package `hallway` has invalid entries:
   automations.motion_light.triggers[0]: No attribute named 'too' in the schema 'StateTrigger'
 ```
 
-The render checks purpose triggers and conditions, such as `motion.detected`, against a catalog generated from the pinned HA release. Misspelled names fail with ``unknown trigger `motion.detectedd` (not in the Home Assistant 2026.10.4 catalog)``. Without that check, `check_config` reports the misspelling only as a log line and exits 0.
+The render checks purpose triggers and conditions, such as `motion.detected`, against a catalog generated from the pinned HA release. Misspelled names fail with ``unknown trigger `motion.detectedd` (not in the Home Assistant 2026.12.2 catalog)``. Without that check, `check_config` reports the misspelling only as a log line and exits 0.
 
 `hass:check` runs `check_config` in Docker with no network, against a staged copy of the output. The stage adds empty UI files and copies `secrets.example.yaml` to `secrets.yaml`. HA requires every `http` certificate path to name an existing file. The check therefore mounts a read-only `/ssl` that holds an empty file for each `/ssl/<file>` path the config references. The check fails on a non-zero exit, on any error or warning in the JSON report, and on any `ERROR:` or `CRITICAL:` log line. It prints `WARNING:` log lines without failing.
 
@@ -268,7 +268,7 @@ The task succeeds whether or not the trees differ, and fails when it cannot read
 
 ## Registry State
 
-`HomeAssistant.state` declares the floors, areas, labels, and categories that HA keeps in `.storage`, the settings of its devices, entities, and integrations, the Supervisor apps, the HACS repositories, and the HTTP server config. The render writes the state to `.cache/hass/<MODULE>/state.json`, next to the config directory and never in it. `task hass:plan` compares that file with the live registries, and `task hass:apply` makes HA match it:
+`HomeAssistant.state` declares the floors, areas, labels, and categories that HA keeps in `.storage`, the settings of its devices, entities, and integrations, the Supervisor apps, the Marketplace repositories, and the HTTP server config. The render writes the state to `.cache/hass/<MODULE>/state.json`, next to the config directory and never in it. `task hass:plan` compares that file with the live registries, and `task hass:apply` makes HA match it:
 
 ```
 Home Assistant 2026.10.3 at https://hass.cin.macro.network
@@ -350,11 +350,13 @@ apps.core_mosquitto = {
 - **Restarts:** the apply restarts a running app after its options or ports change, because the app reads them only when it starts. An app step that restarts the proxy or tunnel that `HASS_URL` goes through drops the engine's connection, so the apply stops there, and you run it again. Leave `started` unset for an app that runs once at startup, such as Let's Encrypt, because it stops on its own.
 - **Repositories:** `appRepositories` lists the URLs of third-party store repositories, such as `https://github.com/hacs/addons`. The built-in repositories are always present. One apply can add a repository and install an app from it. `task hass:import` leaves out each repository whose URL holds credentials, because the Supervisor keys a repository by its whole URL.
 
-### HACS
+### Marketplace
 
-`hacs` declares HACS repositories by GitHub name, each with its category and its release tag, or a full commit sha for a repository without releases. The plan adds a custom repository that HACS does not know, and removes a live one that the state lacks only when `prune` names `hacs`. It never removes HACS itself, and the apply updates HACS before the other repositories. HACS 2.0.5 can install the latest release of a plugin that it has not installed before, even when the state pins an older tag. It still records the pinned tag, so pin a plugin's newest release on its first install.
+HA 2026.11 replaced HACS with the built-in Marketplace, and HA migrated the HACS repositories into it. `marketplace` declares Marketplace repositories by GitHub name, each with its category and its release tag, or a full commit sha for a repository without releases. The plan adds a custom repository that the Marketplace does not know, and uninstalls a live one that the state lacks only when `prune` names `marketplace`.
 
-HA loads integration code only when it starts, so the plan ends with a note after it changes an integration. `task hass:apply RESTART=1` restarts HA and waits until HA, the Supervisor, and HACS run again. A new HACS version also runs only after a restart, so with `RESTART=1` the apply restarts HA between the HACS update and the other downloads. Without it, the other downloads run on the old HACS. `task hass:import` writes the commit that HACS reports for a repository without releases, which is often the 7-character short form, and a comment asks you to replace it with the full commit hash.
+The Marketplace refuses an install until the user that owns `HASS_TOKEN` accepts its warning in **Settings** > **Marketplace**, and it adds a custom repository only with a GitHub connection. The plan reports each as a problem when a change needs it. The Marketplace uninstalls an integration only after its config entries are gone, so the plan blocks a prune of an integration that HA still uses.
+
+HA loads integration code only when it starts, so the plan ends with a note after it changes an integration. `task hass:apply RESTART=1` restarts HA and waits until HA, the Supervisor, and the Marketplace run again. `task hass:import` writes the commit that the Marketplace reports for a repository without releases, which is often the 7-character short form, and a comment asks you to replace it with the full commit hash.
 
 ### HTTP
 
@@ -373,7 +375,7 @@ An HTTP change runs after every other step:
 1. The apply stages the new config, and HA restarts.
 2. The apply reconnects. When `HASS_URL` reaches HA directly and the port or TLS changed, it reconnects at the new URL.
 3. It checks that HA booted on the new config, then confirms the config.
-4. It waits until HA, the Supervisor, and HACS run again, then plans again.
+4. It waits until HA, the Supervisor, and the Marketplace run again, then plans again.
 
 Behind a proxy, `HASS_URL` stays the same, and the plan warns that a port or TLS change needs a matching change to the proxy. The plan also warns when HA drops TLS, because the apply then sends the token in plain text. HA reverts to the previous config 5 minutes after the restart unless the apply confirms it, so a config that locks the engine out undoes itself. HA checks certificate files and bind addresses only when it boots, and the plan warns when a change touches them. Without `sslKey`, HA reads the key from the certificate file.
 
@@ -381,7 +383,7 @@ Behind a proxy, `HASS_URL` stays the same, and the plan warns that a port or TLS
 
 Renovate bumps each `version` that has a `# renovate:` comment on the line above it, through the regex manager in `.github/renovate.json5`. `task hass:import` writes the comments:
 
-- **HACS repositories:** `datasource=github-releases depName=<owner>/<repo>`.
+- **Marketplace repositories:** `datasource=github-releases depName=<owner>/<repo>`.
 - **Apps from the official and community stores:** `datasource=custom.ha-app`, which reads the app's `config.yaml` in its store repository. That file holds the version the Supervisor offers, so a Renovate pull request proposes only a version the apply can install.
 
 ### Plan Problems
@@ -401,14 +403,15 @@ The plan fails on each problem that would make the apply fail or lose data:
 - An integration sets `title`, `disableNewEntities`, or `disablePolling` to `None`, which HA rejects.
 - An app is missing from the store and from every repository that the plan adds, or pins a version the store does not offer.
 - An app sets an option or a port that it lacks, or a field that the Supervisor ignores for it.
-- HACS is not installed or not running, or a repository's category differs from the one HACS lists.
+- The Marketplace is missing or not running, or a repository's category differs from the one the Marketplace lists.
+- A Marketplace change needs the accepted warning or a GitHub connection that HA lacks, or a prune uninstalls an integration that still has config entries.
 - HA holds a pending HTTP config that nobody confirmed, or the new config requires a client certificate.
 
 A declared device or entity that HA lacks does not block the apply. The engine never creates one, so the plan shows it as `!` with a warning, the same as a declared integration that HA lacks, and the apply changes everything else.
 
 HA also removes a deleted label from every device and entity, and a deleted category from every automation or script in it. The plan lists those counts under each delete, such as `also removes the label from 3 entities and 0 devices`.
 
-The apply runs the deletes first, so a create or a rename can take a name that a pruned object held. It then runs labels, floors, areas, categories, integrations, devices, entities, apps, and HACS, so each object exists before another references it. The app steps add repositories first, then uninstall apps, then remove repositories, and then install and configure the declared apps. The apps stop, restart, and then start last, in that order, so a host port that one app releases is free before another takes it. The HTTP change runs last.
+The apply runs the deletes first, so a create or a rename can take a name that a pruned object held. It then runs labels, floors, areas, categories, integrations, devices, entities, apps, and the Marketplace, so each object exists before another references it. The app steps add repositories first, then uninstall apps, then remove repositories, and then install and configure the declared apps. The apps stop, restart, and then start last, in that order, so a host port that one app releases is free before another takes it. The HTTP change runs last.
 
 When a rename needs the old name of another renamed object, the apply first moves that object to a temporary name, so swaps and chains of renames work. The apply stops at the first failed step, and every step before it stays applied, so a new plan shows what remains. After the last step, it plans again and fails when changes remain.
 
@@ -416,7 +419,7 @@ When a rename needs the old name of another renamed object, the apply first move
 
 ### Engine
 
-`haconfig/engine/` is a uv project, and the tasks run it with `uv run`. Its unit tests run in `task hass:test`, against a fake HA that follows the registry, Supervisor, and HACS rules. `task hass:e2e` starts the pinned HA image in Docker with the `demo` integration and onboards a user through the onboarding API. It then runs plan, apply, prune, an HTTP change with its restart, and an import round trip through KCL against it. The container has no Supervisor and no HACS, so apps and HACS run only against the fake and in a read-only plan of the Pi. It reaches the container through `docker exec`, because published ports reset connections on some rootless Docker setups. Run it after you change `haconfig/engine/` or the state models.
+`haconfig/engine/` is a uv project, and the tasks run it with `uv run`. Its unit tests run in `task hass:test`, against a fake HA that follows the registry, Supervisor, and Marketplace rules. `task hass:e2e` starts the pinned HA image in Docker with the `demo` integration and onboards a user through the onboarding API. It then runs plan, apply, prune, an HTTP change with its restart, and an import round trip through KCL against it. The end-to-end tests do not cover apps or the Marketplace, which run only against the fake and in a read-only plan of the Pi. It reaches the container through `docker exec`, because published ports reset connections on some rootless Docker setups. Run it after you change `haconfig/engine/` or the state models.
 
 The repo is public, so everything in `state.k` is public, such as the names of your rooms and devices, integration titles, device paths, and the app options that `task hass:import` writes. The import leaves out secrets and email addresses.
 

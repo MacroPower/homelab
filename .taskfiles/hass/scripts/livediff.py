@@ -16,7 +16,7 @@ packages:`. It copies OUT into WORK/rendered and prints `git diff --no-index`
 between the two. A path in OUT that the live config lacks shows as a new file.
 A file that only the live config holds in the package directory shows as
 deleted, and hass:deploy removes it, because HA loads every file in that
-directory. Other directories, such as a themes directory that HACS fills, stay
+directory. Other directories, such as a themes directory that the Marketplace fills, stay
 out of the diff.
 
 --ssh reads the live config over one SSH connection with tar, from

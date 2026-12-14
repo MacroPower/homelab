@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from hastate import apps, hacs, http, settings
+from hastate import apps, http, marketplace, settings
 from hastate.client import Client, HAError
 from hastate.model import CATEGORIES, CATEGORY_PREFIX, CATEGORY_SCOPES, REGISTRIES, Live
 from hastate.plan import needs_states
@@ -63,13 +63,14 @@ async def read_live(client: Client, desired: dict[str, Any] | None = None) -> Li
     if not full:
         await _read_zwave_config(client, live, desired.get(settings.DEVICES, {}))
 
-    if full or settings.INTEGRATIONS in desired:
+    # A prune of the Marketplace checks the config entries of each integration it uninstalls.
+    if full or settings.INTEGRATIONS in desired or marketplace.MARKETPLACE in desired.get("prune", []):
         live.config_entries = await client.call("config_entries/get")
 
     if full or apps.APPS in desired or apps.REPOSITORIES in desired:
         await _read_apps(client, live, desired, full)
-    if full or hacs.HACS in desired:
-        await _read_hacs(client, live)
+    if full or marketplace.MARKETPLACE in desired:
+        await _read_marketplace(client, live)
     if full or http.HTTP in desired:
         live.http = await client.call("http/config")
     return live
@@ -125,12 +126,12 @@ async def _read_apps(client: Client, live: Live, desired: dict[str, Any], full: 
     live.app_repositories = repos if isinstance(repos, list) else repos.get("repositories", [])
 
 
-async def _read_hacs(client: Client, live: Live) -> None:
-    """Read HACS's status and repositories. HACS registers its commands only when it runs, so an unknown command means no HACS."""
+async def _read_marketplace(client: Client, live: Live) -> None:
+    """Read the Marketplace's status and repositories. HA registers its commands only when it loads the Marketplace, so an unknown command means no Marketplace."""
     try:
-        live.hacs_info = await client.call("hacs/info")
+        live.marketplace_info = await client.call("marketplace/info")
     except HAError as err:
         if err.code != "unknown_command":
             raise
         return
-    live.hacs = await client.call("hacs/repositories/list")
+    live.marketplace = await client.call("marketplace/repositories/list")

@@ -118,8 +118,8 @@ schema StateBackend[inputConfig: hstate.State]:
             }
         if config.appRepositories is not Undefined:
             app_repositories = config.appRepositories
-        if config.hacs is not Undefined:
-            hacs = {_k: {category = _r.category, version = _r.version} for _k, _r in config.hacs if _r is not None}
+        if config.marketplace is not Undefined:
+            marketplace = {_k: {category = _r.category, version = _r.version} for _k, _r in config.marketplace if _r is not None}
         if config.http is not Undefined:
             http = {
                 server_port = config.http.serverPort

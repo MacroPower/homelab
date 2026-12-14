@@ -30,7 +30,7 @@ vars:
   # through the regex manager in .github/renovate.json5, which matches the
   # comment on the next line.
   # renovate: datasource=docker depName=ghcr.io/home-assistant/home-assistant
-  HASS_IMAGE: '{{.HASS_IMAGE | default "ghcr.io/home-assistant/home-assistant:2026.10.4"}}'
+  HASS_IMAGE: '{{.HASS_IMAGE | default "ghcr.io/home-assistant/home-assistant:2026.12.2"}}'
   # The SSH destination and config directory that hass:diff reads the live
   # config from and that hass:deploy writes to. hass:upgrade reads the deploy
   # lock there. The HAOS SSH apps mount the config at /homeassistant and link
@@ -329,7 +329,7 @@ tasks:
         MODULE: The config module, relative to the repo root (default: home/hass)
         HASS_URL: The HA base URL (default: https://hass.cin.macro.network)
         YES: Set to 1 to apply without asking. Any other value asks
-        RESTART: Set to 1 to restart HA after HACS changes integration code
+        RESTART: Set to 1 to restart HA after the Marketplace changes integration code
       Env:
         HASS_TOKEN: An admin long-lived access token
     interactive: true
@@ -348,7 +348,7 @@ tasks:
     desc: Write a KCL state file from the live Home Assistant instance
     summary: |
       Reads the registries, the devices and entities that carry your
-      settings, the integrations, the apps, HACS, and the HTTP config from HA,
+      settings, the integrations, the apps, the Marketplace, and the HTTP config from HA,
       and writes them as a State to OUT, so git starts from the live state.
       It leaves out every app option that holds a secret. A plan of the
       written state against the same instance shows no changes. The task

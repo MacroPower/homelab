@@ -53,16 +53,16 @@ test_device_zwave_config_maps_to_engine_name = lambda {
     assert encoded(_d) == {match = {id = "0123456789abcdef0123456789abcdef"}, zwave_config = {"112" = 0, "113" = 1}}, "got: ${_d}"
 }
 
-test_apps_and_hacs_map_to_engine_names = lambda {
+test_apps_and_marketplace_map_to_engine_names = lambda {
     _data = StateBackend(hstate.State {
         apps.core_ssh = {options = {apks = []}, autoUpdate = False, ingressPanel = True}
         appRepositories = ["https://github.com/hacs/addons"]
-        hacs = {"hacs/integration" = {category = "integration", version = "2.0.5"}}
+        marketplace = {"jeppesens/eufy-clean" = {category = "integration", version = "v1.13.1"}}
         prune = ["appRepositories", "apps"]
     }).data
     assert encoded(_data.apps.core_ssh) == {options = {apks = []}, auto_update = False, ingress_panel = True}, "got: ${_data.apps}"
     assert _data.app_repositories == ["https://github.com/hacs/addons"], "got: ${_data}"
-    assert _data.hacs["hacs/integration"] == {category = "integration", version = "2.0.5"}, "got: ${_data.hacs}"
+    assert _data.marketplace["jeppesens/eufy-clean"] == {category = "integration", version = "v1.13.1"}, "got: ${_data.marketplace}"
     assert _data.prune == ["app_repositories", "apps"], "got: ${_data.prune}"
 }
 

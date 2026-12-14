@@ -5,7 +5,7 @@ import models.frontend.common
 # STATE_COLLECTIONS names the collections that `State.prune` accepts. The
 # engine never deletes devices, entities, or integrations, so those
 # collections are not in the list.
-STATE_COLLECTIONS = ["floors", "areas", "labels", "categories", "apps", "appRepositories", "hacs"]
+STATE_COLLECTIONS = ["floors", "areas", "labels", "categories", "apps", "appRepositories", "marketplace"]
 
 # DEVICE_ID matches a device registry id, a random hex string.
 DEVICE_ID = r"^[0-9a-f]{32}$"
@@ -350,12 +350,14 @@ schema Integration:
 # Supervisor accepts.
 APP_SLUG = r"^[-_.A-Za-z0-9]+$"
 
-# HACS_REPOSITORY matches a GitHub repository name, `owner/repo`. HACS
-# accepts only letters, digits, and hyphens in the owner, as GitHub does.
-HACS_REPOSITORY = r"^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$"
+# MARKETPLACE_REPOSITORY matches a GitHub repository name, `owner/repo`. The
+# Marketplace accepts only letters, digits, and hyphens in the owner, as
+# GitHub does.
+MARKETPLACE_REPOSITORY = r"^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$"
 
-# HACS_CATEGORIES are the HACS categories a repository can belong to.
-HACS_CATEGORIES = ["integration", "plugin", "theme", "python_script", "template", "appdaemon"]
+# MARKETPLACE_CATEGORIES are the Marketplace categories a repository can
+# belong to. `plugin` holds dashboard cards.
+MARKETPLACE_CATEGORIES = ["integration", "plugin", "theme", "template"]
 
 schema App:
     """App is one Supervisor app, keyed by its slug. The state installs a
@@ -409,16 +411,16 @@ schema App:
         not _nullOptions, "options ${_nullOptions} are None; set the default value instead, because the Supervisor restores a removed option's default"
         not _nulls, "${_nulls} must not be None; leave a field unset to keep the Supervisor's value"
 
-schema HacsRepository:
-    """HacsRepository is one repository that HACS installs, keyed by its
-    GitHub name, `owner/repo`. The state adds a custom repository that HACS
-    lacks, and removes a live one that it lacks only when `prune` names
-    `hacs`.
+schema MarketplaceRepository:
+    """MarketplaceRepository is one repository that HA's Marketplace installs,
+    keyed by its GitHub name, `owner/repo`. The state adds a custom repository
+    that the Marketplace lacks, and uninstalls a live one that it lacks only
+    when `prune` names `marketplace`.
 
     Attributes
     ----------
     category: str, default is Undefined, required.
-        Category is the HACS category, one of `HACS_CATEGORIES`.
+        Category is the Marketplace category, one of `MARKETPLACE_CATEGORIES`.
     version: str, default is Undefined, required.
         Version is the release tag, such as `v1.13.1`, or a full 40-character
         commit sha for a repository without releases.
@@ -427,7 +429,7 @@ schema HacsRepository:
     version: str
 
     check:
-        category in HACS_CATEGORIES, "category must be one of ${HACS_CATEGORIES}, got `${category}`"
+        category in MARKETPLACE_CATEGORIES, "category must be one of ${MARKETPLACE_CATEGORIES}, got `${category}`"
         version.strip(), "version must not be empty"
 
 schema Http:
@@ -459,8 +461,12 @@ schema Http:
     sslPeerCertificate: str, default is Undefined, optional.
         SslPeerCertificate is the path of a CA certificate that every client
         must present a certificate from. The engine cannot present one.
-    sslProfile: "modern" | "intermediate", default is Undefined, optional.
-        SslProfile selects the TLS ciphers. HA's default is `modern`.
+    sslProfile: "intermediate_v6" | "modern_v6" | "intermediate_v4" | "modern_v4", default is Undefined, optional.
+        SslProfile selects the TLS profile. HA's default is `intermediate_v6`,
+        which works with almost every client, and `modern_v6` accepts only
+        TLS 1.3. The `_v4` profiles are the `intermediate` and `modern`
+        profiles of HA releases before 2026.11, and HA raises a repair while
+        one of them is in use.
     corsAllowedOrigins: [str], default is Undefined, optional.
         CorsAllowedOrigins lists the origins that may call HA's API from a
         browser. HA's default is `https://cast.home-assistant.io`.
@@ -485,7 +491,7 @@ schema Http:
     sslCertificate?: str
     sslKey?: str
     sslPeerCertificate?: str
-    sslProfile?: "modern" | "intermediate"
+    sslProfile?: "intermediate_v6" | "modern_v6" | "intermediate_v4" | "modern_v4"
     corsAllowedOrigins?: [str]
     useXForwardedFor?: bool
     trustedProxies?: [str]
@@ -532,8 +538,9 @@ schema State:
         AppRepositories are the URLs of the third-party app repositories that
         the Supervisor store reads. The built-in repositories are always
         present.
-    hacs: {str:HacsRepository}, default is Undefined, optional.
-        Hacs holds the HACS repositories, keyed by `owner/repo`.
+    marketplace: {str:MarketplaceRepository}, default is Undefined, optional.
+        Marketplace holds the repositories that HA's Marketplace installs,
+        keyed by `owner/repo`.
     http: Http, default is Undefined, optional.
         Http is HA's HTTP server config. Set it here instead of the YAML
         `http:` key, which HA ignores after its first boot on 2026.8 or later.
@@ -561,7 +568,7 @@ schema State:
     integrations?: {str:Integration}
     apps?: {str:App}
     appRepositories?: [str]
-    hacs?: {str:HacsRepository}
+    marketplace?: {str:MarketplaceRepository}
     http?: Http
     prune?: [str] = []
 
@@ -572,7 +579,7 @@ schema State:
         categories = categories
         apps = apps
         appRepositories = appRepositories
-        hacs = hacs
+        marketplace = marketplace
     }
     _badKeys: [str] = [
         "${_c}.${_k}" for _c in ["floors", "areas", "labels"] for _k in _collections[_c] or {} if not common.isSlug(_k)
@@ -587,10 +594,10 @@ schema State:
     ] + [
         "apps.${_k}" for _k in apps or {} if not regex.match(_k, APP_SLUG)
     ] + [
-        "hacs.${_k}" for _k in hacs or {} if not regex.match(_k, HACS_REPOSITORY)
+        "marketplace.${_k}" for _k in marketplace or {} if not regex.match(_k, MARKETPLACE_REPOSITORY)
     ]
-    _hacsNames: [str] = [_k.lower() for _k, _r in hacs or {} if _r is not None]
-    _duplicateRepositories: [str] = [_n for _i, _n in _hacsNames if _n in _hacsNames[_i + 1:]]
+    _repositoryNames: [str] = [_k.lower() for _k, _r in marketplace or {} if _r is not None]
+    _duplicateRepositories: [str] = [_n for _i, _n in _repositoryNames if _n in _repositoryNames[_i + 1:]]
     _deviceIds: [str] = [_d.match.id for _, _d in devices or {} if _d is not None and _d.match.id not in [Undefined, None]]
     _sharedMatches: [str] = [_n for _i, _n in _deviceIds if _n in _deviceIds[_i + 1:]]
     _badPrune: [str] = [_p for _p in prune or [] if _p not in STATE_COLLECTIONS or _collections[_p] in [Undefined, None]]
@@ -608,7 +615,7 @@ schema State:
     check:
         not _badKeys, "state keys must be slugs, and entity keys must be entity ids, got ${_badKeys}"
         not _sharedMatches, "two devices match the same device id: ${_sharedMatches}"
-        not _duplicateRepositories, "HACS repository names ignore case, so these keys repeat one: ${_duplicateRepositories}"
+        not _duplicateRepositories, "Marketplace repository names ignore case, so these keys repeat one: ${_duplicateRepositories}"
         not _badPrune, "prune must name managed collections from ${STATE_COLLECTIONS}, got ${_badPrune}"
         not _duplicateNames, "names must be unique within a collection, ignoring case, and for floors, areas, and labels, spaces: ${_duplicateNames}"
         appRepositories is not None, "appRepositories must be a list; leave it unset to leave the repositories unmanaged"

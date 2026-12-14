@@ -80,7 +80,7 @@ def compare(git: dict[str, Any], live: dict[str, Any]) -> dict[str, Any]:
     collections: list[str] = []
     unmatched: list[str] = []
 
-    for coll in ("floors", "areas", "labels", "devices", "entities", "integrations", "apps", "app_repositories", "hacs", "http", "categories"):
+    for coll in ("floors", "areas", "labels", "devices", "entities", "integrations", "apps", "app_repositories", "marketplace", "http", "categories"):
         if coll in live and coll not in git and live[coll]:
             collections.append(coll)
 
@@ -142,9 +142,9 @@ def compare(git: dict[str, Any], live: dict[str, Any]) -> dict[str, Any]:
     if "app_repositories" in git:
         missing["app_repositories"] = sorted(u for u in live.get("app_repositories", []) if u not in git["app_repositories"])
 
-    if "hacs" in git:
-        have = {k.lower() for k in git["hacs"]}
-        missing["hacs"] = sorted(k for k in live.get("hacs", {}) if k.lower() not in have)
+    if "marketplace" in git:
+        have = {k.lower() for k in git["marketplace"]}
+        missing["marketplace"] = sorted(k for k in live.get("marketplace", {}) if k.lower() not in have)
 
     return {
         "missing": {c: v for c, v in missing.items() if v},

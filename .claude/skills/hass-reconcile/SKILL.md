@@ -1,6 +1,6 @@
 ---
 name: hass-reconcile
-description: Reconcile the homelab repo's Home Assistant config with the live instance at hass.cin.macro.network. It diffs both ways (task hass:plan for the registry state, task hass:diff for the YAML), imports what the live instance has and git lacks into home/hass/state.k without overwriting hand edits, settles conflicts with the user, and applies the remaining git-side changes after the user approves. Use it whenever the user wants to sync, reconcile, or check drift between Home Assistant and the repo, pull UI changes into git, adopt new devices, areas, apps, integrations, or HACS repositories into state.k, or push home/hass changes to the live instance, even when they do not say "reconcile".
+description: Reconcile the homelab repo's Home Assistant config with the live instance at hass.cin.macro.network. It diffs both ways (task hass:plan for the registry state, task hass:diff for the YAML), imports what the live instance has and git lacks into home/hass/state.k without overwriting hand edits, settles conflicts with the user, and applies the remaining git-side changes after the user approves. Use it whenever the user wants to sync, reconcile, or check drift between Home Assistant and the repo, pull UI changes into git, adopt new devices, areas, apps, integrations, or Marketplace repositories into state.k, or push home/hass changes to the live instance, even when they do not say "reconcile".
 ---
 
 # Hass Reconcile
@@ -8,7 +8,7 @@ description: Reconcile the homelab repo's Home Assistant config with the live in
 The repo declares Home Assistant (HA) in two parts, which `docs/hass.md` describes:
 
 - **YAML config:** `home/hass/main.k` renders through `haconfig/` into a config directory, and `task hass:deploy` uploads it to the Pi over SSH (see the Delivery section of `docs/hass.md`).
-- **Registry state:** `home/hass/state.k` declares floors, areas, labels, categories, device, entity, and integration settings, apps, HACS repositories, and the HTTP config. The `hastate` engine plans and applies it over HA's WebSocket API.
+- **Registry state:** `home/hass/state.k` declares floors, areas, labels, categories, device, entity, and integration settings, apps, Marketplace repositories, and the HTTP config. The `hastate` engine plans and applies it over HA's WebSocket API.
 
 A reconcile runs six steps: diff, find what git lacks, import it and settle conflicts, apply, deploy, and report. Each step says what it runs and why.
 
@@ -84,11 +84,11 @@ After the edits, run `task hass:gate`, which `CLAUDE.md` requires after any chan
 
 When the plan shows no changes, skip the apply.
 
-Otherwise, ask for approval with AskUserQuestion, and put the final plan in the option preview. Offer `Apply`, `Apply and restart HA` when the plan downloads HACS integration code, and `Do not apply`. Name the changes that have side effects in the question:
+Otherwise, ask for approval with AskUserQuestion, and put the final plan in the option preview. Offer `Apply`, `Apply and restart HA` when the plan installs Marketplace integration code, and `Do not apply`. Name the changes that have side effects in the question:
 
 - Each `-` delete. An app uninstall deletes the app's data, and a label delete removes the label from every device and entity.
 - An `http` change. It restarts HA.
-- A HACS download of integration code. HA loads it only after a restart.
+- A Marketplace install of integration code. HA loads it only after a restart.
 
 After the user approves, run `task hass:apply YES=1`, with `RESTART=1` when the user chose the restart. The Bash tool has no terminal, so the task cannot ask for confirmation itself, and `YES=1` stands in for the approval that the user gave in the dialog. The apply plans again when it finishes and exits 1 when changes remain. When a step fails, the steps before it stay applied. Run `task hass:plan` again, and ask whether to retry, fix `state.k`, or stop.
 

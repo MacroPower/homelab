@@ -149,14 +149,14 @@ test_integration_needs_entry_id_or_title = lambda {
     assert "needs entryId or title" in _err, "got: ${_err}"
 }
 
-test_apps_and_hacs = lambda {
+test_apps_and_marketplace = lambda {
     _s = State {
         apps.core_mosquitto = {version = "6.5.1", options = {logins = [], require_certificate = False}, boot = "auto", network = {"1883/tcp" = 1883, "8883/tcp" = None}, started = True}
         appRepositories = ["https://github.com/esphome/home-assistant-addon"]
-        hacs = {"hacs/integration" = {category = "integration", version = "2.0.5"}}
-        prune = ["apps", "hacs"]
+        marketplace = {"jeppesens/eufy-clean" = {category = "integration", version = "v1.13.1"}}
+        prune = ["apps", "marketplace"]
     }
-    assert len(_s.apps) == 1 and len(_s.hacs) == 1
+    assert len(_s.apps) == 1 and len(_s.marketplace) == 1
 }
 
 test_app_network_checks = lambda {
@@ -207,24 +207,24 @@ test_settings_none_fields = lambda {
     assert "disabled must be True or False" in _device, "got: ${_device}"
 }
 
-test_hacs_keys_and_categories = lambda {
+test_marketplace_keys_and_categories = lambda {
     _key = runtime.catch(lambda {
         _k: any = "integration"
-        State {hacs = {"${_k}" = {category = "integration", version = "1"}}}
+        State {marketplace = {"${_k}" = {category = "integration", version = "1"}}}
     })
     _category = runtime.catch(lambda {
-        _c: any = "lovelace"
-        HacsRepository {category = _c, version = "1"}
+        _c: any = "appdaemon"
+        MarketplaceRepository {category = _c, version = "1"}
     })
     _case = runtime.catch(lambda {
-        _k: any = "HACS/Integration"
-        State {hacs = {"hacs/integration" = {category = "integration", version = "1"}, "${_k}" = {category = "integration", version = "1"}}}
+        _k: any = "Jeppesens/Eufy-Clean"
+        State {marketplace = {"jeppesens/eufy-clean" = {category = "integration", version = "1"}, "${_k}" = {category = "integration", version = "1"}}}
     })
     _owner = runtime.catch(lambda {
         _k: any = "my_org/card"
-        State {hacs = {"${_k}" = {category = "plugin", version = "1"}}}
+        State {marketplace = {"${_k}" = {category = "plugin", version = "1"}}}
     })
-    assert "got [hacs.integration]" in _key, "got: ${_key}"
+    assert "got [marketplace.integration]" in _key, "got: ${_key}"
     assert "my_org/card" in _owner, "got: ${_owner}"
     assert "category must be one of" in _category, "got: ${_category}"
     assert "ignore case" in _case, "got: ${_case}"

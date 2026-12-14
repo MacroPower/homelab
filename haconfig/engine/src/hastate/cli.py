@@ -29,7 +29,7 @@ from hastate.apply import ApplyError, apply
 from hastate.client import AuthError, Client, HAError
 from hastate.kclgen import generate
 from hastate.live import read_live
-from hastate import apps, hacs, http
+from hastate import apps, http, marketplace
 from hastate.plan import Plan, StateError, check_format, plan
 from hastate.report import print_plan
 
@@ -59,7 +59,7 @@ async def cmd_plan(args: argparse.Namespace) -> int:
     async with Client(args.url, token()) as client:
         result = plan(desired, await read_live(client, desired), args.url)
     print_plan(result, args.url)
-    if hacs.restart_needed(result.actions):
+    if marketplace.restart_needed(result.actions):
         print("The apply changes integration code, which HA loads only when it starts; pass --restart to apply, or restart HA after it.")
     return 1 if result.problems else 0
 
@@ -89,22 +89,11 @@ async def cmd_apply(args: argparse.Namespace) -> int:
         # The HTTP change restarts HA, so it runs after every other step,
         # and the apply continues on the connection to the new instance.
         http_change = next((c for c in result.actions if c.collection == http.HTTP), None)
-        # A new HACS runs only after HA restarts, and a later download might
-        # need it, so with --restart the apply restarts HA between them.
-        later: list[Any] = []
-        if args.restart and hacs.self_update(result.actions):
-            later = [c for c in result.actions if c.collection == hacs.HACS and c.key.lower() != hacs.SELF]
-        held = {id(c) for c in later} | {id(http_change)}
-        first = Plan(result.ha_version, [c for c in result.changes if id(c) not in held])
-        restart_due = hacs.restart_needed(first.actions)
+        first = Plan(result.ha_version, [c for c in result.changes if c is not http_change])
+        restart_due = marketplace.restart_needed(first.actions)
         finished: list[str] = []
         try:
             finished += await apply(client, first)
-            if later:
-                client = await restart(client, desired, print)
-                finished.append("restart HA")
-                finished += await apply(client, Plan(result.ha_version, later))
-                restart_due = hacs.restart_needed(later)
             if http_change is not None:
                 client = await http.apply_http(client, http_change, token(), print)
                 await wait_ready(client, desired, print)
@@ -141,9 +130,9 @@ async def wait_ready(client: Client, desired: dict[str, Any], log: Callable[[str
     """Wait until HA finishes starting and each API that DESIRED manages answers.
 
     HA answers on the WebSocket API early in its boot, before it loads the
-    Supervisor integration and HACS, so a plan right after a restart would
-    report them missing. Once HA runs, an unknown command means that HA has
-    no Supervisor or no HACS, and the plan reports that.
+    Supervisor integration and the Marketplace, so a plan right after a
+    restart would report them missing. Once HA runs, an unknown command means
+    that HA has no Supervisor or no Marketplace, and the plan reports that.
     """
     loop = asyncio.get_running_loop()
     deadline = loop.time() + timeout
@@ -164,18 +153,18 @@ async def wait_ready(client: Client, desired: dict[str, Any], log: Callable[[str
             return err.code == "unknown_command"
         return True
 
-    async def hacs_ready() -> bool:
+    async def marketplace_ready() -> bool:
         try:
-            info = await client.call("hacs/info")
+            info = await client.call("marketplace/info")
         except HAError as err:
             return err.code == "unknown_command"
-        return info.get("stage") in hacs.READY_STAGES
+        return info.get("stage") in marketplace.READY_STAGES
 
     await until("HA", running)
     if apps.APPS in desired or apps.REPOSITORIES in desired:
         await until("The Supervisor", supervisor)
-    if hacs.HACS in desired:
-        await until("HACS", hacs_ready)
+    if marketplace.MARKETPLACE in desired:
+        await until("The Marketplace", marketplace_ready)
     log("  HA is running")
 
 
@@ -228,7 +217,7 @@ def main(argv: list[str] | None = None) -> int:
     a = sub.add_parser("apply", help="apply the changes after a confirmation")
     a.add_argument("--state", type=Path, required=True)
     a.add_argument("--yes", action="store_true", help="apply without asking")
-    a.add_argument("--restart", action="store_true", help="restart HA after HACS changes integration code")
+    a.add_argument("--restart", action="store_true", help="restart HA after the Marketplace changes integration code")
     i = sub.add_parser("import", help="write a KCL state file from the live registries")
     i.add_argument("--out", type=Path, required=True)
     i.add_argument("--variable", default="hass_state")
