@@ -704,7 +704,7 @@ hass_state = hstate.State {
         # Options not imported, because they can hold secrets or free text: ssh_keys
         core_configurator = {
             # renovate: datasource=custom.ha-app depName=core_configurator packageName=home-assistant/apps/master/configurator
-            version = "6.3.0"
+            version = "6.3.1"
             options = {dirsfirst = False, enforce_basepath = True, git = True, ignore_pattern = ["__pycache__", ".cloud", ".storage", "deps"], log_level = "info"}
             boot = "auto"
             autoUpdate = False
@@ -743,7 +743,7 @@ hass_state = hstate.State {
         # Options not imported, because they can hold secrets or free text: authorized_keys, password
         core_ssh = {
             # renovate: datasource=custom.ha-app depName=core_ssh packageName=home-assistant/apps/master/ssh
-            version = "10.5.0"
+            version = "10.6.0"
             options = {apks = [], server = {tcp_forwarding = True}}
             boot = "auto"
             autoUpdate = False
