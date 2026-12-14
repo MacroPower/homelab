@@ -72,6 +72,7 @@ schema StateBackend[inputConfig: hstate.State]:
                     area_id = _d.area
                     labels = [] if _d.labels is None else _d.labels
                     disabled = _d.disabled
+                    zwave_config = _d.zwaveConfig
                 } for _k, _d in config.devices if _d is not None
             }
         if config.entities is not Undefined:

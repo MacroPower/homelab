@@ -85,7 +85,10 @@ class Live:
     installed to its store entry, and `app_repositories` lists the store's
     repositories. `hacs` lists the HACS repositories and `hacs_info` holds
     HACS's status, or None when HACS is not installed. `http` holds the
-    result of `http/config`.
+    result of `http/config`. `zwave_config` maps the id of each device whose
+    Z-Wave parameters the state sets to the result of
+    `zwave_js/get_config_parameters`, and leaves out a device that Z-Wave JS
+    does not know.
     """
 
     ha_version: str
@@ -103,6 +106,7 @@ class Live:
     hacs: list[dict[str, Any]] | None = None
     hacs_info: dict[str, Any] | None = None
     http: dict[str, Any] | None = None
+    zwave_config: dict[str, dict[str, dict[str, Any]]] | None = None
 
 
 @dataclass

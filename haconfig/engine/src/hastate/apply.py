@@ -122,7 +122,19 @@ def steps(plan: Plan) -> list[Step]:
             new = c.diff["disabled_by"][1]
             out.append(Step(f"{'disable' if new else 'enable'} {c.address}", "config_entries/disable", {"entry_id": c.target, "disabled_by": new}))
     for c in (c for c in actions if c.collection == settings.DEVICES):
-        out.append(Step(f"update {c.address}", "config/device_registry/update", {"device_id": c.target, **{f: new for f, (_, new) in c.diff.items()}}))
+        registry = {f: new for f, (_, new) in c.diff.items() if not f.startswith(settings.ZWAVE_PREFIX)}
+        if registry:
+            out.append(Step(f"update {c.address}", "config/device_registry/update", {"device_id": c.target, **registry}))
+        for f, (_, new) in c.diff.items():
+            if f.startswith(settings.ZWAVE_PREFIX):
+                number = int(f.removeprefix(settings.ZWAVE_PREFIX))
+                out.append(
+                    Step(
+                        f"set {c.address} Z-Wave parameter {number} to {new}",
+                        "zwave_js/set_config_parameter",
+                        run=lambda cl, d=c.target, n=number, v=new: _set_zwave_parameter(cl, d, n, v),
+                    )
+                )
     for c in (c for c in actions if c.collection == settings.ENTITIES):
         fields: dict[str, Any] = {"entity_id": c.target}
         for f, (old, new) in c.diff.items():
@@ -138,6 +150,15 @@ def steps(plan: Plan) -> list[Step]:
     out += _app_steps(actions)
     out += _hacs_steps(actions)
     return out
+
+
+async def _set_zwave_parameter(client: Client, device_id: str, number: int, value: int) -> dict[str, Any]:
+    """Write one Z-Wave parameter, and fail unless the device accepted it or Z-Wave JS queued it for a sleeping device."""
+    result = await client.call("zwave_js/set_config_parameter", device_id=device_id, property=number, value=value)
+    status = (result or {}).get("status")
+    if status not in ("accepted", "queued"):
+        raise RuntimeError(f"Z-Wave JS reported the status {status!r}")
+    return result
 
 
 def _app_steps(actions: list[Any]) -> list[Step]:

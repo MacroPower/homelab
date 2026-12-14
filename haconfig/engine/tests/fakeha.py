@@ -50,7 +50,7 @@ class FakeHA:
     ha_version = "fake"
 
     def __init__(self, areas=(), floors=(), labels=(), categories=None, entities=(), devices=(), entries=(),
-                 apps=None, store=None, repositories=(), hacs=None, http=None) -> None:
+                 apps=None, store=None, repositories=(), hacs=None, http=None, zwave=None) -> None:
         self.data: dict[str, dict[str, dict[str, Any]]] = {"areas": {}, "floors": {}, "labels": {}}
         for coll, id_field, objects in (("areas", "area_id", areas), ("floors", "floor_id", floors), ("labels", "label_id", labels)):
             for obj in objects:
@@ -67,6 +67,9 @@ class FakeHA:
         self.repositories = [copy.deepcopy(r) for r in repositories]
         self.hacs_repos = copy.deepcopy(hacs) if hacs is not None else None
         self.http = copy.deepcopy(http)
+        # zwave maps a device id to its `zwave_js/get_config_parameters` result.
+        self.zwave = copy.deepcopy(zwave or {})
+        self.zwave_status = "accepted"
         self.writes: list[tuple[str, dict[str, Any]]] = []
         self._ids = itertools.count(1)
 
@@ -80,7 +83,7 @@ class FakeHA:
         return {normalize_name(o["name"]) for i, o in self.data[coll].items() if i != skip}
 
     async def call(self, command: str, *, wait: float | None = None, **fields: Any) -> Any:
-        if not command.endswith("/list") and command != "get_states":
+        if not command.endswith("/list") and command not in ("get_states", "zwave_js/get_config_parameters"):
             self.writes.append((command, copy.deepcopy(fields)))
         if command == "get_states":
             return []
@@ -90,6 +93,8 @@ class FakeHA:
             return self._supervisor(fields["method"], fields["endpoint"], fields.get("data"))
         if command.startswith("hacs/"):
             return self._hacs(command, fields)
+        if command.startswith("zwave_js/"):
+            return self._zwave(command, fields)
         if command == "http/config":
             return copy.deepcopy(self.http)
         if command == "config/entity_registry/list":
@@ -282,6 +287,19 @@ class FakeHA:
         ent.clear()
         ent.update(new)
         return {"entity_entry": copy.deepcopy(ent)}
+
+    def _zwave(self, command: str, fields: dict[str, Any]) -> Any:
+        params = self.zwave.get(fields["device_id"])
+        if params is None:
+            raise HAError(command, "not_found", f"Device {fields['device_id']} is not from an existing zwave_js config entry")
+        if command == "zwave_js/get_config_parameters":
+            return copy.deepcopy(params)
+        if command == "zwave_js/set_config_parameter":
+            key, p = next((k, p) for k, p in params.items() if p["property"] == fields["property"] and p["property_key"] is None)
+            if self.zwave_status == "accepted":
+                p["value"] = fields["value"]
+            return {"value_id": key, "status": self.zwave_status}
+        raise NotImplementedError(command)
 
     def _device_update(self, fields: dict[str, Any]) -> Any:
         dev = next(d for d in self.devices if d["id"] == fields["device_id"])

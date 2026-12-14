@@ -205,19 +205,29 @@ schema Device:
         Disabled disables the device and its entities. False enables a device
         that you disabled. It cannot enable a device that its integration or
         config entry disabled.
+    zwaveConfig: {str:int}, default is Undefined, optional.
+        ZwaveConfig maps the number of a Z-Wave configuration parameter to
+        its value, such as `{"112" = 0}`, on a device that Z-Wave JS
+        manages. The engine sets only the parameters that the map names. The
+        plan checks each value against the range and the options that the
+        device reports.
     """
     match: DeviceMatch
     name?: str
     area?: str
     labels?: [str]
     disabled?: bool
+    zwaveConfig?: {str:int}
 
     _badLabels: [str] = [_l for _l in labels or [] if not common.isSlug(_l)]
+    _badParameters: [str] = [_n for _n in zwaveConfig or {} if not regex.match(_n, r"^[0-9]+$")]
 
     check:
         area in [Undefined, None] or common.isSlug(area), "area must be an area id, got `${area}`"
         not _badLabels, "labels must be label ids, got ${_badLabels}"
         disabled is not None, "disabled must be True or False; leave it unset to keep HA's value"
+        zwaveConfig is not None, "zwaveConfig must be a map; leave it unset to leave the parameters unmanaged"
+        not _badParameters, "zwaveConfig keys must be parameter numbers, got ${_badParameters}"
 
 schema EntityMatch:
     """EntityMatch finds an entity by the identity that its integration gives

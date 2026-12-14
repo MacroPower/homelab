@@ -4,7 +4,7 @@ import asyncio
 
 from fakeha import FakeHA
 
-from hastate.apply import apply, steps
+from hastate.apply import ApplyError, apply, steps
 from hastate.live import read_live
 from hastate.plan import plan
 
@@ -231,3 +231,88 @@ def test_stale_device_flag_clears():
     ha.entities[1]["disabled_by"] = "device"
     result = planned(ha, state(entities={"sensor.hue_lamp_power": {"disabled": False}}))
     assert result.problems == [] and result.actions[0].diff == {"disabled_by": ("device", None)}
+
+
+DIMMER = "0" * 31 + "3"
+
+
+def zwave_param(number: int, value: int, *, low=0, high=255, kind="range", states=None, writeable=True, key=None) -> tuple[str, dict]:
+    meta = {"label": f"Parameter {number}", "min": low, "max": high, "writeable": writeable, "readable": True}
+    if states is not None:
+        meta["states"] = states
+    value_id = f"7-112-0-{number}" + (f"-{key}" if key is not None else "")
+    return value_id, {"property": number, "property_key": key, "endpoint": 0, "configuration_value_type": kind, "metadata": meta, "value": value}
+
+
+def zwave_home(status: str = "accepted") -> FakeHA:
+    ha = home()
+    ha.devices.append({**ha.devices[0], "id": DIMMER, "name": "mmWave Dimmer", "identifiers": [["zwave_js", "1-7"]], "connections": []})
+    ha.zwave = {
+        DIMMER: dict(
+            [
+                zwave_param(112, 2, high=2, kind="enumerated", states={"0": "Low", "1": "Medium", "2": "High"}),
+                zwave_param(114, 30, high=4294967295, kind="manual_entry"),
+                zwave_param(115, 100863491, high=4294967295, writeable=False),
+                zwave_param(116, 0, high=1, key=4278190080),
+            ]
+        )
+    }
+    ha.zwave_status = status
+    return ha
+
+
+def test_zwave_config_converges_and_leaves_unset_parameters():
+    ha = zwave_home()
+    desired = state(devices={"dimmer": {"match": {"id": DIMMER}, "area_id": "hall", "zwave_config": {"112": 0, "114": 60}}})
+    before, after = converge(ha, desired)
+    [change] = before.actions
+    assert change.diff == {"area_id": (None, "hall"), "zwave_config.112": (2, 0), "zwave_config.114": (30, 60)}
+    assert after.actions == []
+    sets = [f for c, f in ha.writes if c == "zwave_js/set_config_parameter"]
+    assert sets == [{"device_id": DIMMER, "property": 112, "value": 0}, {"device_id": DIMMER, "property": 114, "value": 60}]
+    registry = [f for c, f in ha.writes if c == "config/device_registry/update"]
+    assert registry == [{"device_id": DIMMER, "area_id": "hall"}]
+
+
+def test_zwave_config_alone_skips_the_registry_update():
+    ha = zwave_home()
+    converge(ha, state(devices={"dimmer": {"match": {"id": DIMMER}, "zwave_config": {"112": 1}}}))
+    assert [c for c, _ in ha.writes] == ["zwave_js/set_config_parameter"]
+
+
+def test_zwave_config_checks_each_parameter():
+    desired = state(
+        devices={"dimmer": {"match": {"id": DIMMER}, "zwave_config": {"112": 3, "114": -1, "115": 1, "116": 1, "200": 0}}}
+    )
+    problems = planned(zwave_home(), desired).problems
+    assert problems == [
+        "devices.dimmer: Z-Wave parameter 112 (Parameter 112) takes values from 0 to 2, inclusive, got 3",
+        "devices.dimmer: Z-Wave parameter 114 (Parameter 114) takes values from 0 to 4294967295, inclusive, got -1",
+        "devices.dimmer: Z-Wave parameter 115 (Parameter 115) is read-only",
+        "devices.dimmer: the device has no Z-Wave parameter 116",
+        "devices.dimmer: the device has no Z-Wave parameter 200",
+    ]
+
+
+def test_zwave_config_enumerated_value_must_be_an_option():
+    ha = zwave_home()
+    _, p = zwave_param(112, 2, high=2, kind="enumerated", states={"0": "Low", "2": "High"})
+    ha.zwave[DIMMER]["7-112-0-112"] = p
+    problems = planned(ha, state(devices={"dimmer": {"match": {"id": DIMMER}, "zwave_config": {"112": 1}}})).problems
+    assert problems == ["devices.dimmer: Z-Wave parameter 112 (Parameter 112) takes one of [0, 2], got 1"]
+
+
+def test_zwave_config_on_a_device_without_zwave_is_a_problem():
+    problems = planned(zwave_home(), state(devices={"lamp": {"match": {"id": LAMP}, "zwave_config": {"112": 0}}})).problems
+    assert problems == ["devices.lamp: Z-Wave JS does not know this device, so the state cannot set zwave_config"]
+
+
+def test_zwave_config_rejected_write_fails_the_apply():
+    ha = zwave_home(status="fail")
+    desired = state(devices={"dimmer": {"match": {"id": DIMMER}, "zwave_config": {"112": 0}}})
+    try:
+        run(apply(ha, planned(ha, desired), log=lambda _: None))
+    except ApplyError as err:
+        assert "Z-Wave JS reported the status 'fail'" in str(err)
+    else:
+        raise AssertionError("the apply passed")

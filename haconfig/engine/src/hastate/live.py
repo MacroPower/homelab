@@ -19,8 +19,10 @@ async def read_live(client: Client, desired: dict[str, Any] | None = None) -> Li
     CATEGORY_SCOPES when the state manages categories, and every scope that
     the state or one of its entities names. It holds the entity and device
     registries when the state declares devices or entities, or prunes labels
-    or categories, and the config entries when it declares integrations.
-    hass:import passes None and reads everything.
+    or categories, and the config entries when it declares integrations. It
+    holds the Z-Wave parameters of each device that sets `zwave_config`.
+    hass:import passes None and reads everything apart from Z-Wave
+    parameters.
     """
     full = desired is None
     desired = desired or {}
@@ -58,6 +60,9 @@ async def read_live(client: Client, desired: dict[str, Any] | None = None) -> Li
         details = await client.call("config/entity_registry/get_entries", entity_ids=ids)
         live.entity_details = {k: v for k, v in details.items() if v}
 
+    if not full:
+        await _read_zwave_config(client, live, desired.get(settings.DEVICES, {}))
+
     if full or settings.INTEGRATIONS in desired:
         live.config_entries = await client.call("config_entries/get")
 
@@ -68,6 +73,27 @@ async def read_live(client: Client, desired: dict[str, Any] | None = None) -> Li
     if full or http.HTTP in desired:
         live.http = await client.call("http/config")
     return live
+
+
+async def _read_zwave_config(client: Client, live: Live, devices: dict[str, Any]) -> None:
+    """Read the Z-Wave parameters of each device that sets `zwave_config` and that its match finds.
+
+    Z-Wave JS answers `not_found` for a device that it does not know, and
+    the plan reports a device without parameters. hass:import does not
+    read parameters.
+    """
+    live.zwave_config = {}
+    for spec in devices.values():
+        if "zwave_config" not in spec:
+            continue
+        found = settings.match_device(spec["match"], live.devices or [])
+        if len(found) != 1 or found[0]["id"] in live.zwave_config:
+            continue
+        try:
+            live.zwave_config[found[0]["id"]] = await client.call("zwave_js/get_config_parameters", device_id=found[0]["id"])
+        except HAError as err:
+            if err.code not in ("not_found", "unknown_command"):
+                raise
 
 
 async def _read_apps(client: Client, live: Live, desired: dict[str, Any], full: bool) -> None:

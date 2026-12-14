@@ -322,6 +322,7 @@ hass_state = hstate.State {
 ```
 
 - **Devices:** a device's map key is a slug of your choice, and `match` finds the device by its registry id, one identifier, or one connection. `task hass:import` writes the registry id, which HA assigns when it adds the device and never changes.
+- **Z-Wave parameters:** `zwaveConfig` on a device maps configuration parameter numbers to values, such as `zwaveConfig = {"112" = 0, "113" = 1}`, and the apply writes each value that differs through Z-Wave JS. The plan compares against the value that Z-Wave JS last read or wrote. Some devices change a parameter on their own, such as the detection area that a room size preset rewrites. The plan then sees the stale value until Z-Wave JS reads it again. Set those parameters directly instead of through the preset. `task hass:import` does not write `zwaveConfig`.
 - **Entities:** an entity's map key is its entity id. With `match`, the plan finds the entity by its platform and unique id within the key's domain, and the apply renames it to the key. HA strips each alias. It also keeps a placeholder for the entity's own name among the aliases. Google Assistant and Alexa use the first entry as the primary name, so the apply leaves the placeholder where it was.
 - **Integrations:** the plan warns about each declared integration that HA lacks (`!`), and lists each live one that the state lacks. You add integrations in the UI. `task hass:import` leaves out each title that holds an email address, and the entry id alone matches the entry.
 
@@ -393,6 +394,7 @@ The plan fails on each problem that would make the apply fail or lose data:
 - An area's `temperatureEntity` or `humidityEntity` has no state in HA, or lacks the matching device class.
 - A live object holds the temporary name that a create needs.
 - A device match finds no device or more than one, or two devices match one device.
+- A device sets `zwaveConfig` that Z-Wave JS cannot write. Either Z-Wave JS does not know the device, or a parameter does not exist, is read-only, or gets a value outside the range or the options that the device reports.
 - An entity's key or `match` finds no entity, or a rename needs an entity id that another entity holds.
 - An entity on a device sets an area of its own but has no name apart from the device's name. HA rejects that area, so set the entity's name, or the area on its device.
 - An entity names a category that neither HA nor the state holds, or enables an entity whose device stays disabled.

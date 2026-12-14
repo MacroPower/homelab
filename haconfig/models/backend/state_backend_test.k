@@ -46,6 +46,13 @@ test_settings_collections_carry_only_set_fields = lambda {
     assert encoded(_data.integrations.hue) == {domain = "hue", title = "Hue"}, "got: ${_data.integrations}"
 }
 
+test_device_zwave_config_maps_to_engine_name = lambda {
+    _d = StateBackend(hstate.State {
+        devices.dimmer = {match.id = "0123456789abcdef0123456789abcdef", zwaveConfig = {"112" = 0, "113" = 1}}
+    }).data.devices.dimmer
+    assert encoded(_d) == {match = {id = "0123456789abcdef0123456789abcdef"}, zwave_config = {"112" = 0, "113" = 1}}, "got: ${_d}"
+}
+
 test_apps_and_hacs_map_to_engine_names = lambda {
     _data = StateBackend(hstate.State {
         apps.core_ssh = {options = {apks = []}, autoUpdate = False, ingressPanel = True}

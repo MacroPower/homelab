@@ -19,6 +19,9 @@ SETTINGS = (INTEGRATIONS, DEVICES, ENTITIES)
 
 USER = "user"
 
+ZWAVE_PREFIX = "zwave_config."
+"""The prefix of a device diff field that names a Z-Wave parameter, such as `zwave_config.112`."""
+
 
 def flag(field: str, live_by: str | None, want: bool, address: str, warnings: list[str]) -> tuple[str | None, str | None] | None:
     """Return the (old, new) change of a user flag such as disabled_by, or None when it already matches.
@@ -73,6 +76,10 @@ def plan_devices(
             diff["labels"] = (normalize(dev.get("labels"), True), normalize(spec["labels"], True))
         if "disabled" in spec and (change := flag("disabled_by", dev.get("disabled_by"), spec["disabled"], address, warnings)):
             diff["disabled_by"] = change
+        if "zwave_config" in spec:
+            zdiff, zproblems = plan_zwave_config(address, spec["zwave_config"], (live.zwave_config or {}).get(dev["id"]))
+            diff.update(zdiff)
+            problems += zproblems
         if spec.get("area_id") and spec["area_id"] not in areas:
             problems.append(f"{address}: area {spec['area_id']!r} does not exist and the state does not declare it")
         missing = sorted(set(spec.get("labels") or []) - labels)
@@ -82,6 +89,56 @@ def plan_devices(
             name = spec.get("name_by_user") or dev.get("name_by_user") or dev.get("name") or dev["id"]
             changes.append(Change("update", DEVICES, key, name, diff, target=dev["id"]))
     return changes, problems, warnings
+
+
+def zwave_parameter(params: dict[str, dict[str, Any]], number: int) -> dict[str, Any] | None:
+    """Return the whole-value parameter NUMBER from a `zwave_js/get_config_parameters` result.
+
+    A device can also split one parameter into partial values, each with a
+    `property_key` bitmask. The state sets only the whole value.
+    """
+    for p in params.values():
+        if p.get("property") == number and p.get("property_key") is None:
+            return p
+    return None
+
+
+def plan_zwave_config(
+    address: str, want: dict[str, int], params: dict[str, dict[str, Any]] | None
+) -> tuple[dict[str, tuple[Any, Any]], list[str]]:
+    """Return the diff of the Z-Wave parameters in WANT, keyed `zwave_config.<number>`, and the problems that block it.
+
+    Z-Wave JS holds the value it last read from or wrote to the device. A
+    change that the device makes on its own, such as a room size preset that
+    rewrites the detection area, appears only after Z-Wave JS reads the
+    parameter again.
+    """
+    if params is None:
+        return {}, [f"{address}: Z-Wave JS does not know this device, so the state cannot set zwave_config"]
+    diff: dict[str, tuple[Any, Any]] = {}
+    problems: list[str] = []
+    for key in sorted(want, key=int):
+        value = want[key]
+        p = zwave_parameter(params, int(key))
+        if p is None:
+            problems.append(f"{address}: the device has no Z-Wave parameter {key}")
+            continue
+        meta = p.get("metadata") or {}
+        label = f"Z-Wave parameter {key} ({meta.get('label') or 'no label'})"
+        if meta.get("writeable") is False:
+            problems.append(f"{address}: {label} is read-only")
+            continue
+        low, high = meta.get("min"), meta.get("max")
+        if (low is not None and value < low) or (high is not None and value > high):
+            problems.append(f"{address}: {label} takes values from {low} to {high}, inclusive, got {value}")
+            continue
+        states = meta.get("states") or {}
+        if p.get("configuration_value_type") == "enumerated" and states and str(value) not in states:
+            problems.append(f"{address}: {label} takes one of {sorted(int(s) for s in states)}, got {value}")
+            continue
+        if p.get("value") != value:
+            diff[f"{ZWAVE_PREFIX}{key}"] = (p.get("value"), value)
+    return diff, problems
 
 
 def final_disabled(live: Live, changes: list[Change]) -> dict[str, bool]:
