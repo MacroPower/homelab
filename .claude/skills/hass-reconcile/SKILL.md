@@ -43,7 +43,7 @@ Run `task hass:plan`. It renders `home/hass`, writes `.cache/hass/home/hass/stat
 | `~` | both hold it, and fields differ | ask which side wins |
 | `-` | git prunes it | ask for a separate confirmation of the delete |
 | `?` | live holds it in a collection that git manages, and git lacks it | ask which items to import |
-| `!` | git declares an integration that HA lacks | ask whether to keep it, so the user adds it in the UI, or to remove it from git |
+| `!` | git declares an integration, a device, or an entity that HA lacks | ask whether to keep it, so the user adds or pairs it again, or to remove it from git. It does not block the apply |
 
 The plan also prints problems, which block the apply, and warnings. Fix each problem in `state.k` before step 4. When a fix needs a choice, such as which of two objects keeps a name, ask.
 

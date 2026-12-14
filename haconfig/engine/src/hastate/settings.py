@@ -60,7 +60,13 @@ def plan_devices(
     for key, spec in want.items():
         address = f"{DEVICES}.{key}"
         found = match_device(spec["match"], devices)
-        if len(found) != 1:
+        if not found:
+            # The engine never creates a device, so a declared device that HA
+            # lacks leaves nothing to apply, and the rest of the plan goes on.
+            changes.append(Change("missing", DEVICES, key, spec.get("name_by_user") or key))
+            warnings.append(f"{address}: the match {spec['match']} finds no device in HA; pair the device again, or remove it from the state")
+            continue
+        if len(found) > 1:
             problems.append(f"{address}: the match {spec['match']} finds {len(found)} devices, not exactly one")
             continue
         dev = found[0]
@@ -216,7 +222,8 @@ def plan_entities(
             domain = key.split(".")[0]
             ent = by_unique.get((domain, m["platform"], m["unique_id"]))
             if ent is None:
-                problems.append(f"{address}: no {domain} entity of platform {m['platform']!r} has the unique id {m['unique_id']!r}")
+                changes.append(Change("missing", ENTITIES, key, spec.get("name") or key))
+                warnings.append(f"{address}: no {domain} entity of platform {m['platform']!r} has the unique id {m['unique_id']!r}; remove it from the state")
                 continue
             if ent["entity_id"] != key:
                 if key in by_id:
@@ -226,7 +233,10 @@ def plan_entities(
         else:
             ent = by_id.get(key)
             if ent is None:
-                problems.append(f"{address}: the entity registry has no {key!r}; HA cannot change entities without a unique id")
+                changes.append(Change("missing", ENTITIES, key, spec.get("name") or key))
+                warnings.append(
+                    f"{address}: the entity registry has no {key!r}; remove it from the state, because HA changes only entities with a unique id"
+                )
                 continue
         identity = ent.get("id") or ent["entity_id"]
         if identity in owner:

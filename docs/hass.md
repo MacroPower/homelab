@@ -393,9 +393,9 @@ The plan fails on each problem that would make the apply fail or lose data:
 - Two objects in one collection would share a name, ignoring case and, for floors, areas, and labels, spaces. HA rejects the second.
 - An area's `temperatureEntity` or `humidityEntity` has no state in HA, or lacks the matching device class.
 - A live object holds the temporary name that a create needs.
-- A device match finds no device or more than one, or two devices match one device.
+- A device match finds more than one device, or two devices match one device.
 - A device sets `zwaveConfig` that Z-Wave JS cannot write. Either Z-Wave JS does not know the device, or a parameter does not exist, is read-only, or gets a value outside the range or the options that the device reports.
-- An entity's key or `match` finds no entity, or a rename needs an entity id that another entity holds.
+- An entity rename needs an entity id that another entity holds.
 - An entity on a device sets an area of its own but has no name apart from the device's name. HA rejects that area, so set the entity's name, or the area on its device.
 - An entity names a category that neither HA nor the state holds, or enables an entity whose device stays disabled.
 - An integration sets `title`, `disableNewEntities`, or `disablePolling` to `None`, which HA rejects.
@@ -403,6 +403,8 @@ The plan fails on each problem that would make the apply fail or lose data:
 - An app sets an option or a port that it lacks, or a field that the Supervisor ignores for it.
 - HACS is not installed or not running, or a repository's category differs from the one HACS lists.
 - HA holds a pending HTTP config that nobody confirmed, or the new config requires a client certificate.
+
+A declared device or entity that HA lacks does not block the apply. The engine never creates one, so the plan shows it as `!` with a warning, the same as a declared integration that HA lacks, and the apply changes everything else.
 
 HA also removes a deleted label from every device and entity, and a deleted category from every automation or script in it. The plan lists those counts under each delete, such as `also removes the label from 3 entities and 0 devices`.
 

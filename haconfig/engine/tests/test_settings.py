@@ -61,9 +61,20 @@ def test_device_matches_by_id_identifier_and_connection():
         assert result.problems == [] and [c.target for c in result.actions] == [LAMP], match
 
 
-def test_device_match_must_find_one_device():
-    result = planned(home(), state(devices={"lamp": {"match": {"identifier": ["hue", "missing"]}}}))
-    assert any("finds 0 devices" in p for p in result.problems)
+def test_missing_device_is_a_warning_and_the_rest_applies():
+    ha = home()
+    desired = state(devices={"gone": {"match": {"identifier": ["hue", "missing"]}}, "lamp": {"match": {"id": LAMP}, "area_id": "hall"}})
+    before, after = converge(ha, desired)
+    assert [(c.action, c.address) for c in before.changes] == [("missing", "devices.gone"), ("update", "devices.lamp")]
+    assert any("devices.gone: the match" in w and "finds no device" in w for w in before.warnings)
+    assert after.actions == []
+
+
+def test_device_match_must_not_find_two_devices():
+    ha = home()
+    ha.devices[1]["identifiers"] = [["hue", "abc-1"]]
+    result = planned(ha, state(devices={"lamp": {"match": {"identifier": ["hue", "abc-1"]}}}))
+    assert any("finds 2 devices, not exactly one" in p for p in result.problems)
 
 
 def test_device_settings_converge_and_leave_unset_fields():
@@ -130,9 +141,12 @@ def test_entity_problems():
     text = "\n".join(result.problems)
     assert "entities.light.hue_lamp: an entity without a name of its own cannot have an area of its own" in text
     assert "entities.switch.fan: its device stays disabled" in text
-    assert "entities.light.nope: the entity registry has no 'light.nope'" in text
-    assert "entities.sensor.hue_lamp_power: no sensor entity of platform 'automation' has the unique id 'night'" in text
     assert "category 'Missing' does not exist" in text
+    warnings = "\n".join(result.warnings)
+    assert "entities.light.nope: the entity registry has no 'light.nope'" in warnings
+    assert "entities.sensor.hue_lamp_power: no sensor entity of platform 'automation' has the unique id 'night'" in warnings
+    missing = {c.address for c in result.changes if c.action == "missing"}
+    assert missing == {"entities.light.nope", "entities.sensor.hue_lamp_power"}
 
 
 def test_entity_with_own_name_can_have_own_area():
