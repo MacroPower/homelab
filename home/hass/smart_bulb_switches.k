@@ -11,8 +11,9 @@
 #   stops at 1% and leaves the bulbs on.
 #
 # Each switch's LED bar follows its group's reference light, whatever
-# changed it, such as a paddle, the Hue app, or a Hue routine. The mirror
-# switch's radar turns the mirror bulbs on and off.
+# changed it, such as a paddle, the Hue app, or a Hue routine. In each group
+# with a radar, the radar turns the bulbs on when it detects someone and off
+# when it clears.
 #
 # The package expects parameter 52 = 1 on every switch and parameter 110 = 0
 # on the mmWave switches. Nothing in git sets either one. With parameter 110
@@ -57,11 +58,17 @@ schema SmartBulbGroup:
     reference: str, default is Undefined, required.
         Reference is the light whose state and brightness the LED bars and
         the hold ramp read.
+    radar: str, optional.
+        Radar is the motion entity of an mmWave switch, such as
+        `binary_sensor.<id>_motion_detection`. When set, the group's
+        presence automation turns the lights on when the radar detects
+        someone and off when it clears.
     """
     key: str
     switches: [str]
     lights: [str]
     reference: str
+    radar?: str
 
     _notLights: [str] = [_sbL for _sbL in lights + [reference] if not _sbL.startswith("light.")]
 
@@ -69,21 +76,32 @@ schema SmartBulbGroup:
         switches, "group `${key}` needs at least one switch"
         lights, "group `${key}` needs at least one light"
         not _notLights, "group `${key}` lights and reference must be light entities, got ${_notLights}"
+        not radar or radar.startswith("binary_sensor."), "group `${key}` radar must be a binary_sensor entity, got ${radar}"
 
 _sbsGroups: [SmartBulbGroup] = [
     {
         # Each switch powers part of the room, and every one of them drives
         # the whole Hue room.
         key = "primary_bedroom"
-        switches = ["primary_bedroom_mmwave_dimmer", "primary_bedroom_mmwave_dimmer_2", "primary_bedroom_2_1_dimmer"]
+        switches = ["primary_bedroom_mmwave_dimmer", "primary_bedroom_2_1_dimmer"]
         lights = ["light.bedroom"]
         reference = "light.bedroom"
+    }
+    {
+        # The switch kept its entity ids from when it sat in the primary
+        # bedroom. It drives the Hue Bedroom Hallway room.
+        key = "bedroom_hallway"
+        switches = ["primary_bedroom_mmwave_dimmer_2"]
+        lights = ["light.bedroom_hallway_bedroom_hallway"]
+        reference = "light.bedroom_hallway_bedroom_hallway"
+        radar = "binary_sensor.primary_bedroom_mmwave_dimmer_2_motion_detection"
     }
     {
         key = "primary_bathroom_mirror"
         switches = ["primary_bathroom_mirror_mmwave_dimmer"]
         lights = ["light.hue_filament_bulb_1", "light.hue_filament_bulb_2", "light.hue_filament_bulb_3", "light.hue_filament_bulb_4"]
         reference = "light.hue_filament_bulb_1"
+        radar = "binary_sensor.primary_bathroom_mirror_mmwave_dimmer_motion_detection"
     }
     {
         key = "primary_bathroom_downlight"
@@ -92,9 +110,6 @@ _sbsGroups: [SmartBulbGroup] = [
         reference = "light.hue_color_downlight_8"
     }
 ]
-
-_sbsMirror = [_sbG for _sbG in _sbsGroups if _sbG.key == "primary_bathroom_mirror"][0]
-_sbsMirrorRadar = "binary_sensor.primary_bathroom_mirror_mmwave_dimmer_motion_detection"
 
 # _sbsRamp steps the brightness of a group's lights in direction _sbDir (1
 # or -1), starting from the reference's brightness. The ramp ends when a
@@ -272,35 +287,41 @@ _sbsLedBars = lambda _sbG: SmartBulbGroup -> {str:any} {
     }
 }
 
+# _sbsPresence turns a group's lights on when its radar detects someone,
+# and off when the radar clears. The radar's motion.cleared trigger skips a
+# change from unavailable, so a state trigger also counts a radar that comes
+# back off as cleared.
+_sbsPresence = lambda _sbG: SmartBulbGroup -> {str:any} {
+    {
+        description = "Turn the Hue lights on when their switch's radar detects someone, and off when it clears."
+        mode = "restart"
+        triggers = [
+            {trigger = "motion.detected", id = "detected", target.entity_id = _sbG.radar}
+            {trigger = "motion.cleared", id = "cleared", target.entity_id = _sbG.radar}
+            {trigger = "state", id = "cleared", entity_id = _sbG.radar, from = "unavailable", to = "off"}
+        ]
+        actions = [
+            {
+                choose = [
+                    {
+                        conditions = [{condition = "trigger", id = "detected"}]
+                        sequence = [{action = "light.turn_on", target.entity_id = _sbG.lights}]
+                    }
+                    {
+                        conditions = [{condition = "trigger", id = "cleared"}]
+                        sequence = [{action = "light.turn_off", target.entity_id = _sbG.lights}]
+                    }
+                ]
+            }
+        ]
+    }
+}
+
 smart_bulb_switches = frontend.Package {
     name = "smart_bulb_switches"
     automations = {
         **{"${_sbG.key}_paddles": _sbsPaddles(_sbG) for _sbG in _sbsGroups}
         **{"${_sbG.key}_led_bars": _sbsLedBars(_sbG) for _sbG in _sbsGroups}
-        # The radar's motion.cleared skips a change from unavailable, so a
-        # state trigger also counts a radar that comes back off as cleared.
-        primary_bathroom_mirror_presence = {
-            description = "Turn the mirror bulbs on when the mirror switch's radar detects someone, and off when it clears."
-            mode = "restart"
-            triggers = [
-                {trigger = "motion.detected", id = "detected", target.entity_id = _sbsMirrorRadar}
-                {trigger = "motion.cleared", id = "cleared", target.entity_id = _sbsMirrorRadar}
-                {trigger = "state", id = "cleared", entity_id = _sbsMirrorRadar, from = "unavailable", to = "off"}
-            ]
-            actions = [
-                {
-                    choose = [
-                        {
-                            conditions = [{condition = "trigger", id = "detected"}]
-                            sequence = [{action = "light.turn_on", target.entity_id = _sbsMirror.lights}]
-                        }
-                        {
-                            conditions = [{condition = "trigger", id = "cleared"}]
-                            sequence = [{action = "light.turn_off", target.entity_id = _sbsMirror.lights}]
-                        }
-                    ]
-                }
-            ]
-        }
+        **{"${_sbG.key}_presence": _sbsPresence(_sbG) for _sbG in _sbsGroups if _sbG.radar}
     }
 }
