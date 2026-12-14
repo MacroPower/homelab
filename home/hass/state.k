@@ -2,6 +2,25 @@
 # Edit it freely. Git owns this state now, and `task hass:apply` makes HA match it.
 import haconfig.models.frontend.state as hstate
 
+# _stateMmwaveRadar holds the radar settings of the Inovelli mmWave
+# switches, by Z-Wave parameter number. Parameters 101 to 106 bound the
+# detection box in centimeters, to about 2 m wide, 2 m deep, and 1.5 m tall
+# in front of the switch, so the radar ignores the rooms beside it. Parameter
+# 112 sets the sensitivity to Low, and 113 counts a target only after it
+# moves for 1 s. The map sets the box directly, because the switch rewrites it
+# when the room size preset (parameter 117) changes, and Z-Wave JS keeps the
+# old values until it reads them again.
+_stateMmwaveRadar = {
+    "101" = -75
+    "102" = 75
+    "103" = -100
+    "104" = 100
+    "105" = 0
+    "106" = 200
+    "112" = 0
+    "113" = 1
+}
+
 hass_state = hstate.State {
     # The house has a lower level with the basement and the built-in garage,
     # two stories above it, and the outside spaces. Levels number the
@@ -298,6 +317,7 @@ hass_state = hstate.State {
             match = {id = "80368f38c857f1b3b5ca626dfc0d8cbd"}
             name = "Bedroom Hallway mmWave Dimmer"
             area = "bedroom_hallway"
+            zwaveConfig = _stateMmwaveRadar
         }
         # Area: Primary Bedroom
         # mmWave Dimmer (Inovelli VZW32-SN)
@@ -353,6 +373,7 @@ hass_state = hstate.State {
             match = {id = "2034b39a9854e62cd3158280a38d9a15"}
             name = "Primary Closet mmWave Dimmer"
             area = "primary_closet"
+            zwaveConfig = _stateMmwaveRadar
         }
         # Area: Primary Bathroom
         # On/Off Switch (Inovelli VZW30-SN)
