@@ -5,7 +5,8 @@
 # automations turn each event into a Hue command:
 #
 # - Tap up turns the bulbs on, and Hue restores their last brightness and
-#   color. Tap down turns them off.
+#   color. Tap down turns them off, over the group's offTransition when it
+#   sets one.
 # - Two up taps set full brightness, and two down taps set a nightlight.
 # - Holding a paddle brightens or dims the bulbs until you let go. Dimming
 #   stops at 1% and leaves the bulbs on.
@@ -77,6 +78,12 @@ schema SmartBulbGroup:
         `binary_sensor.<id>_motion_detection`. When set, the group's
         presence automation turns the lights on when the radar detects
         someone and off when it clears.
+    offTransition: float, optional.
+        OffTransition is the number of seconds over which a tap down fades
+        the lights out. Hue resets a bulb that fades out to 1% brightness.
+        HA's Hue integration restores the old brightness when HA turns the
+        same light on again without a brightness, as a tap up does. A bulb
+        that the Hue app turns on still comes on at 1%.
     radarHold: bool, default is False, optional.
         RadarHold keeps the radar from turning the lights on after they
         turn off while the radar detects someone, until the radar reports
@@ -92,6 +99,7 @@ schema SmartBulbGroup:
     lights: [str]
     reference: str
     radar?: str
+    offTransition?: float
     radarHold?: bool = False
     circadian?: bool = False
 
@@ -103,6 +111,7 @@ schema SmartBulbGroup:
         not _notLights, "group `${key}` lights and reference must be light entities, got ${_notLights}"
         not radar or radar.startswith("binary_sensor."), "group `${key}` radar must be a binary_sensor entity, got ${radar}"
         not radarHold or radar, "group `${key}` sets radarHold, which needs radar"
+        offTransition is Undefined or offTransition > 0, "group `${key}` offTransition must be more than 0"
 
 _sbsGroups: [SmartBulbGroup] = [
     {
@@ -116,6 +125,7 @@ _sbsGroups: [SmartBulbGroup] = [
         # with someone in the room.
         radar = "binary_sensor.primary_bedroom_mmwave_dimmer_motion_detection"
         radarHold = True
+        offTransition = 60
         circadian = True
     }
     {
@@ -243,7 +253,7 @@ _sbsPaddles = lambda _sbG: SmartBulbGroup -> {str:any} {
                     }
                     {
                         conditions = [{condition = "trigger", id = "down"}]
-                        sequence = [{action = "light.turn_off", target.entity_id = _sbG.lights}]
+                        sequence = [{action = "light.turn_off", target.entity_id = _sbG.lights, **({data.transition = _sbG.offTransition} if _sbG.offTransition else {})}]
                     }
                     {
                         conditions = [{condition = "trigger", id = "up_2x"}]
