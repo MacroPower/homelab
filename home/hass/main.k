@@ -42,6 +42,6 @@ config = frontend.HomeAssistant {
     integrations = {
         frontend.themes = tags.include_dir_merge_named("themes")
     }
-    packages = {_p.name: _p for _p in [smart_bulb_switches]}
+    packages = {_p.name: _p for _p in [smart_bulb_switches, circadian_lights]}
     state = hass_state
 }

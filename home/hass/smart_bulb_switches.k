@@ -10,6 +10,9 @@
 # - Holding a paddle brightens or dims the bulbs until you let go. Dimming
 #   stops at 1% and leaves the bulbs on.
 #
+# In each circadian group, a command that turns the bulbs on from off also
+# sets the color temperature that the circadian_lights package applied.
+#
 # Each switch's LED bar follows its group's reference light, whatever
 # changed it, such as a paddle, the Hue app, or a Hue routine. In each group
 # with a radar, the radar turns the bulbs on when it detects someone and off
@@ -63,12 +66,18 @@ schema SmartBulbGroup:
         `binary_sensor.<id>_motion_detection`. When set, the group's
         presence automation turns the lights on when the radar detects
         someone and off when it clears.
+    circadian: bool, default is False, optional.
+        Circadian makes each command that turns the lights on from off also
+        set the color temperature that the circadian_lights package
+        applied. Set it only when the circadian_lights package lists every
+        bulb of the group's lights.
     """
     key: str
     switches: [str]
     lights: [str]
     reference: str
     radar?: str
+    circadian?: bool = False
 
     _notLights: [str] = [_sbL for _sbL in lights + [reference] if not _sbL.startswith("light.")]
 
@@ -86,6 +95,7 @@ _sbsGroups: [SmartBulbGroup] = [
         switches = ["primary_bedroom_mmwave_dimmer", "primary_bedroom_2_1_dimmer"]
         lights = ["light.bedroom"]
         reference = "light.bedroom"
+        circadian = True
     }
     {
         # The switch kept its entity ids from when it sat in the primary
@@ -94,6 +104,7 @@ _sbsGroups: [SmartBulbGroup] = [
         switches = ["primary_bedroom_mmwave_dimmer_2"]
         lights = ["light.bedroom_hallway_bedroom_hallway"]
         reference = "light.bedroom_hallway_bedroom_hallway"
+        circadian = True
         radar = "binary_sensor.primary_bedroom_mmwave_dimmer_2_motion_detection"
     }
     {
@@ -101,6 +112,7 @@ _sbsGroups: [SmartBulbGroup] = [
         switches = ["primary_bathroom_mirror_mmwave_dimmer"]
         lights = ["light.hue_filament_bulb_1", "light.hue_filament_bulb_2", "light.hue_filament_bulb_3", "light.hue_filament_bulb_4"]
         reference = "light.hue_filament_bulb_1"
+        circadian = True
         radar = "binary_sensor.primary_bathroom_mirror_mmwave_dimmer_motion_detection"
     }
     {
@@ -108,6 +120,7 @@ _sbsGroups: [SmartBulbGroup] = [
         switches = ["primary_bathroom_2_1_dimmer_2"]
         lights = ["light.hue_color_downlight_8"]
         reference = "light.hue_color_downlight_8"
+        circadian = True
     }
 ]
 
@@ -162,6 +175,17 @@ _sbsRamp = lambda _sbG: SmartBulbGroup, _sbPaddles: [str], _sbDir: int -> [any] 
     ] if _sbDir < 0 else []) + [_sbLoop]
 }
 
+# _sbsTurnOn turns a group's lights on with the light.turn_on data _sbData.
+# In a circadian group it adds the applied color temperature when the
+# reference is off, so the bulbs come on at the schedule's color. A light
+# that is already on keeps its color. The caller defines the variable `ref`.
+_sbsTurnOn = lambda _sbG: SmartBulbGroup, _sbData: {str:any} -> [any] {
+    _sbPlain = {action = "light.turn_on", target.entity_id = _sbG.lights}
+    _sbPlainData = _sbPlain | {data = _sbData} if _sbData else _sbPlain
+    _sbWarm = _sbPlain | {data = _sbData | {color_temp_kelvin = _CL_KELVIN}}
+    [{$if = ["{{ is_state(ref, 'off') }}"], then = [_sbWarm], $else = [_sbPlainData]}] if _sbG.circadian else [_sbPlainData]
+}
+
 # HA derives each paddles automation's entity id from its default alias, the
 # humanized map key, so the id is `automation.<key>_paddles`.
 _sbsPaddles = lambda _sbG: SmartBulbGroup -> {str:any} {
@@ -194,7 +218,7 @@ _sbsPaddles = lambda _sbG: SmartBulbGroup -> {str:any} {
                 choose = [
                     {
                         conditions = [{condition = "trigger", id = "up"}]
-                        sequence = [{action = "light.turn_on", target.entity_id = _sbG.lights}]
+                        sequence = _sbsTurnOn(_sbG, {})
                     }
                     {
                         conditions = [{condition = "trigger", id = "down"}]
@@ -202,11 +226,11 @@ _sbsPaddles = lambda _sbG: SmartBulbGroup -> {str:any} {
                     }
                     {
                         conditions = [{condition = "trigger", id = "up_2x"}]
-                        sequence = [{action = "light.turn_on", target.entity_id = _sbG.lights, data.brightness_pct = 100}]
+                        sequence = _sbsTurnOn(_sbG, {brightness_pct = 100})
                     }
                     {
                         conditions = [{condition = "trigger", id = "down_2x"}]
-                        sequence = [{action = "light.turn_on", target.entity_id = _sbG.lights, data.brightness_pct = _SBS_NIGHTLIGHT_PCT}]
+                        sequence = _sbsTurnOn(_sbG, {brightness_pct = _SBS_NIGHTLIGHT_PCT})
                     }
                     {
                         conditions = [{condition = "trigger", id = "up_held"}]
@@ -295,6 +319,7 @@ _sbsPresence = lambda _sbG: SmartBulbGroup -> {str:any} {
     {
         description = "Turn the Hue lights on when their switch's radar detects someone, and off when it clears."
         mode = "restart"
+        variables.ref = _sbG.reference
         triggers = [
             {trigger = "motion.detected", id = "detected", target.entity_id = _sbG.radar}
             {trigger = "motion.cleared", id = "cleared", target.entity_id = _sbG.radar}
@@ -305,7 +330,7 @@ _sbsPresence = lambda _sbG: SmartBulbGroup -> {str:any} {
                 choose = [
                     {
                         conditions = [{condition = "trigger", id = "detected"}]
-                        sequence = [{action = "light.turn_on", target.entity_id = _sbG.lights}]
+                        sequence = _sbsTurnOn(_sbG, {})
                     }
                     {
                         conditions = [{condition = "trigger", id = "cleared"}]
