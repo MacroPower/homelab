@@ -12,7 +12,8 @@
 #   stops at 1% and leaves the bulbs on.
 #
 # In each circadian group, a command that turns the bulbs on from off also
-# sets the color temperature that the circadian_lights package applied.
+# sets the color temperature that the circadian_lights package applied, and
+# its brightness unless the command sets its own.
 #
 # Each switch's LED bar follows its group's reference light, whatever
 # changed it, such as a paddle, the Hue app, or a Hue routine. In each group
@@ -90,8 +91,9 @@ schema SmartBulbGroup:
         the room empty for _SBS_HOLD_MINUTES. It needs `radar`.
     circadian: bool, default is False, optional.
         Circadian makes each command that turns the lights on from off also
-        set the color temperature that the circadian_lights package
-        applied. Set it only when the circadian_lights package lists every
+        set the color temperature and the brightness that the
+        circadian_lights package applied. A command that sets its own
+        brightness, such as a double tap, keeps it. Set it only when the circadian_lights package lists every
         bulb of the group's lights.
     """
     key: str
@@ -207,13 +209,14 @@ _sbsRamp = lambda _sbG: SmartBulbGroup, _sbPaddles: [str], _sbDir: int -> [any] 
 }
 
 # _sbsTurnOn turns a group's lights on with the light.turn_on data _sbData.
-# In a circadian group it adds the applied color temperature when the
-# reference is off, so the bulbs come on at the schedule's color. A light
-# that is already on keeps its color. The caller defines the variable `ref`.
+# In a circadian group it adds the applied color temperature, and the
+# applied brightness unless _sbData sets one, when the reference is off. So
+# the bulbs come on at the schedule's values. A light that is already on
+# keeps its color and brightness. The caller defines the variable `ref`.
 _sbsTurnOn = lambda _sbG: SmartBulbGroup, _sbData: {str:any} -> [any] {
     _sbPlain = {action = "light.turn_on", target.entity_id = _sbG.lights}
     _sbPlainData = _sbPlain | {data = _sbData} if _sbData else _sbPlain
-    _sbWarm = _sbPlain | {data = _sbData | {color_temp_kelvin = _CL_KELVIN}}
+    _sbWarm = _sbPlain | {data = {brightness_pct = _CL_BRIGHTNESS} | _sbData | {color_temp_kelvin = _CL_KELVIN}}
     [{$if = ["{{ is_state(ref, 'off') }}"], then = [_sbWarm], $else = [_sbPlainData]}] if _sbG.circadian else [_sbPlainData]
 }
 
