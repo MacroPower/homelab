@@ -6,8 +6,8 @@ import haconfig.models.frontend.state as hstate
 # switches, by Z-Wave parameter number. Parameters 101 to 106 bound the
 # detection box in centimeters, to about 2 m wide, 2 m deep, and 1.5 m tall
 # in front of the switch, so the radar ignores the rooms beside it. Parameter
-# 112 sets the sensitivity to Low, and 113 counts a target only after it
-# moves for 1 s. The map sets the box directly, because the switch rewrites it
+# 112 sets the sensitivity to Low, and 113 counts a target after it moves
+# for 0.2 s. The map sets the box directly, because the switch rewrites it
 # when the room size preset (parameter 117) changes, and Z-Wave JS keeps the
 # old values until it reads them again.
 _stateMmwaveRadar = {
@@ -18,7 +18,7 @@ _stateMmwaveRadar = {
     "105" = 0
     "106" = 200
     "112" = 0
-    "113" = 1
+    "113" = 2
 }
 
 hass_state = hstate.State {
