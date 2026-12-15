@@ -18,6 +18,14 @@
 # with a radar, the radar turns the bulbs on when it detects someone and off
 # when it clears.
 #
+# A group with a radar hold, such as the primary bedroom, keeps the radar
+# from turning the bulbs back on while someone stays in the room, such as in
+# bed. When the bulbs turn off while the radar detects someone, the group's
+# input_boolean `<key>_radar_hold` turns on, and the radar stops turning the
+# bulbs on. The hold ends after the radar reports the room empty for
+# _SBS_HOLD_MINUTES. The radar still turns the bulbs off when the room
+# empties.
+#
 # The package expects parameter 52 = 1 on every switch and parameter 110 = 0
 # on the mmWave switches. Nothing in git sets either one. With parameter 110
 # at 0, the radar does not change a switch's own state.
@@ -40,6 +48,9 @@ _SBS_RAMP_STEP = 20
 _SBS_RAMP_INTERVAL = 1.0
 # Two down taps set the bulbs to this brightness, in percent.
 _SBS_NIGHTLIGHT_PCT = 5
+# A radar hold ends after the radar reports the room empty for this many
+# minutes.
+_SBS_HOLD_MINUTES = 10
 
 schema SmartBulbGroup:
     """SmartBulbGroup is a set of Hue bulbs and the Smart Bulb Mode switches
@@ -66,6 +77,10 @@ schema SmartBulbGroup:
         `binary_sensor.<id>_motion_detection`. When set, the group's
         presence automation turns the lights on when the radar detects
         someone and off when it clears.
+    radarHold: bool, default is False, optional.
+        RadarHold keeps the radar from turning the lights on after they
+        turn off while the radar detects someone, until the radar reports
+        the room empty for _SBS_HOLD_MINUTES. It needs `radar`.
     circadian: bool, default is False, optional.
         Circadian makes each command that turns the lights on from off also
         set the color temperature that the circadian_lights package
@@ -77,6 +92,7 @@ schema SmartBulbGroup:
     lights: [str]
     reference: str
     radar?: str
+    radarHold?: bool = False
     circadian?: bool = False
 
     _notLights: [str] = [_sbL for _sbL in lights + [reference] if not _sbL.startswith("light.")]
@@ -86,6 +102,7 @@ schema SmartBulbGroup:
         lights, "group `${key}` needs at least one light"
         not _notLights, "group `${key}` lights and reference must be light entities, got ${_notLights}"
         not radar or radar.startswith("binary_sensor."), "group `${key}` radar must be a binary_sensor entity, got ${radar}"
+        not radarHold or radar, "group `${key}` sets radarHold, which needs radar"
 
 _sbsGroups: [SmartBulbGroup] = [
     {
@@ -95,6 +112,10 @@ _sbsGroups: [SmartBulbGroup] = [
         switches = ["primary_bedroom_mmwave_dimmer", "primary_bedroom_2_1_dimmer"]
         lights = ["light.bedroom"]
         reference = "light.bedroom"
+        # The radar sees the bed, so it holds off after the lights turn off
+        # with someone in the room.
+        radar = "binary_sensor.primary_bedroom_mmwave_dimmer_motion_detection"
+        radarHold = True
         circadian = True
     }
     {
@@ -314,8 +335,27 @@ _sbsLedBars = lambda _sbG: SmartBulbGroup -> {str:any} {
 # _sbsPresence turns a group's lights on when its radar detects someone,
 # and off when the radar clears. The radar's motion.cleared trigger skips a
 # change from unavailable, so a state trigger also counts a radar that comes
-# back off as cleared.
+# back off as cleared. In a group with a radar hold, the automation also
+# starts and ends the hold.
 _sbsPresence = lambda _sbG: SmartBulbGroup -> {str:any} {
+    _sbHold = "input_boolean.${_sbG.key}_radar_hold"
+    _sbHoldTriggers = [
+        {trigger = "state", id = "manual_off", entity_id = _sbG.reference, from = "on", to = "off"}
+        {trigger = "state", id = "empty", entity_id = _sbG.radar, to = "off", $for.minutes = _SBS_HOLD_MINUTES}
+    ] if _sbG.radarHold else []
+    _sbHoldChoices = [
+        {
+            conditions = [
+                {condition = "trigger", id = "manual_off"}
+                {condition = "state", entity_id = _sbG.radar, state = "on"}
+            ]
+            sequence = [{action = "input_boolean.turn_on", target.entity_id = _sbHold}]
+        }
+        {
+            conditions = [{condition = "trigger", id = "empty"}]
+            sequence = [{action = "input_boolean.turn_off", target.entity_id = _sbHold}]
+        }
+    ] if _sbG.radarHold else []
     {
         description = "Turn the Hue lights on when their switch's radar detects someone, and off when it clears."
         mode = "restart"
@@ -324,19 +364,19 @@ _sbsPresence = lambda _sbG: SmartBulbGroup -> {str:any} {
             {trigger = "motion.detected", id = "detected", target.entity_id = _sbG.radar}
             {trigger = "motion.cleared", id = "cleared", target.entity_id = _sbG.radar}
             {trigger = "state", id = "cleared", entity_id = _sbG.radar, from = "unavailable", to = "off"}
-        ]
+        ] + _sbHoldTriggers
         actions = [
             {
                 choose = [
                     {
-                        conditions = [{condition = "trigger", id = "detected"}]
+                        conditions = [{condition = "trigger", id = "detected"}] + ([{condition = "state", entity_id = _sbHold, state = "off"}] if _sbG.radarHold else [])
                         sequence = _sbsTurnOn(_sbG, {})
                     }
                     {
                         conditions = [{condition = "trigger", id = "cleared"}]
                         sequence = [{action = "light.turn_off", target.entity_id = _sbG.lights}]
                     }
-                ]
+                ] + _sbHoldChoices
             }
         ]
     }
@@ -344,6 +384,9 @@ _sbsPresence = lambda _sbG: SmartBulbGroup -> {str:any} {
 
 smart_bulb_switches = frontend.Package {
     name = "smart_bulb_switches"
+    inputBooleans = {
+        "${_sbG.key}_radar_hold": {name = "${common.humanize(_sbG.key)} radar hold", icon = "mdi:bed"} for _sbG in _sbsGroups if _sbG.radarHold
+    }
     automations = {
         **{"${_sbG.key}_paddles": _sbsPaddles(_sbG) for _sbG in _sbsGroups}
         **{"${_sbG.key}_led_bars": _sbsLedBars(_sbG) for _sbG in _sbsGroups}
