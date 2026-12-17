@@ -103,12 +103,15 @@ schema CertManagerIoV1IssuerSpecAcme:
         "DST Root CA X3" or "ISRG Root X1" for the newer Let's Encrypt root CA.
         This value picks the first certificate bundle in the combined set of
         ACME default and alternative chains that has a root-most certificate with
-        this value as its issuer's commonname.
+        this value as its issuer's common name.
     privateKeySecretRef : CertManagerIoV1IssuerSpecAcmePrivateKeySecretRef, default is Undefined, required
         private key secret ref
     profile : str, default is Undefined, optional
         Profile allows requesting a certificate profile from the ACME server.
         Supported profiles are listed by the server's ACME directory URL.
+    renewalInformationSource : str, default is "ARI", optional
+        RenewalInformationSource allows fetching ACME Renewal Information from the ACME CA
+        server. Default is `ARI`.
     server : str, default is Undefined, required
         Server is the URL used to access the ACME server's 'directory' endpoint.
         For example, for Let's Encrypt's staging endpoint, you would use:
@@ -128,7 +131,13 @@ schema CertManagerIoV1IssuerSpecAcme:
         Solvers is a list of challenge solvers that will be used to solve
         ACME challenges for the matching domains.
         Solver configurations must be provided in order to obtain certificates
-        from an ACME server.
+        from an ACME server, unless the ACME server pre-authorizes every
+        identifier on every order, including renewals, out of band
+        (e.g. pre-validated domains), in which case solvers may be omitted
+        and no Challenge resources will be created. If any identifier on an
+        order is not pre-authorized and no solver matches it, the order will
+        remain pending indefinitely, with only a Warning event recorded
+        against it.
         For more information, see: https://cert-manager.io/docs/configuration/acme/
     """
     caBundle?: str
@@ -140,6 +149,7 @@ schema CertManagerIoV1IssuerSpecAcme:
     privateKeySecretRef: CertManagerIoV1IssuerSpecAcmePrivateKeySecretRef
 
     profile?: str
+    renewalInformationSource?: "ARI" | "None" = "ARI"
     server: str
 
     skipTLSVerify?: bool
@@ -229,10 +239,27 @@ schema CertManagerIoV1IssuerSpecAcmeSolversItems0:
         http01
     selector : CertManagerIoV1IssuerSpecAcmeSolversItems0Selector, default is Undefined, optional
         selector
+    waitInsteadOfSelfCheck : str, default is Undefined, optional
+        WaitInsteadOfSelfCheck, if set, skips cert-manager's self-check and
+        instead waits this long after presentation before asking the ACME server
+        to validate the challenge.
+
+        This is an advanced escape hatch for environments where cert-manager's
+        self-check cannot succeed from its own network or DNS viewpoint even
+        though the ACME server can still validate successfully, for example due
+        to split-horizon DNS or NAT hairpinning.
+
+        A value of 0 skips the self-check and asks the ACME server to validate
+        immediately after presentation, relying on the ACME server's own
+        validation retries (RFC 8555 section 8.2) to succeed once the challenge
+        has propagated. A negative duration is rejected.
+        Value must be in units accepted by Go time.ParseDuration https://golang.org/pkg/time/#ParseDuration,
+        for example `30s` or `2m`.
     """
     dns01?: CertManagerIoV1IssuerSpecAcmeSolversItems0Dns01
     http01?: CertManagerIoV1IssuerSpecAcmeSolversItems0Http01
     selector?: CertManagerIoV1IssuerSpecAcmeSolversItems0Selector
+    waitInsteadOfSelfCheck?: str
 
 schema CertManagerIoV1IssuerSpecAcmeSolversItems0Dns01:
     r"""
@@ -256,6 +283,14 @@ schema CertManagerIoV1IssuerSpecAcmeSolversItems0Dns01:
         records when found in DNS zones.
     digitalocean : CertManagerIoV1IssuerSpecAcmeSolversItems0Dns01Digitalocean, default is Undefined, optional
         digitalocean
+    nameservers : [str], default is Undefined, optional
+        Nameservers defines a list of DNS nameservers to use for DNS01 propagation
+        checks. Each entry must be in the format `<host>:<port>` for plain DNS,
+        where host may be an IP address or hostname, or
+        `https://<DoH RFC 8484 server address>` for DNS over HTTPS. If not set,
+        the controller's configured global DNS01 recursive nameservers are used.
+        When specified, this overrides the global nameservers for this solver
+        only, and disables the authoritative nameserver check.
     rfc2136 : CertManagerIoV1IssuerSpecAcmeSolversItems0Dns01Rfc2136, default is Undefined, optional
         rfc2136
     route53 : CertManagerIoV1IssuerSpecAcmeSolversItems0Dns01Route53, default is Undefined, optional
@@ -270,6 +305,7 @@ schema CertManagerIoV1IssuerSpecAcmeSolversItems0Dns01:
     cloudflare?: CertManagerIoV1IssuerSpecAcmeSolversItems0Dns01Cloudflare
     cnameStrategy?: "None" | "Follow"
     digitalocean?: CertManagerIoV1IssuerSpecAcmeSolversItems0Dns01Digitalocean
+    nameservers?: [str]
     rfc2136?: CertManagerIoV1IssuerSpecAcmeSolversItems0Dns01Rfc2136
     route53?: CertManagerIoV1IssuerSpecAcmeSolversItems0Dns01Route53
     webhook?: CertManagerIoV1IssuerSpecAcmeSolversItems0Dns01Webhook
@@ -847,7 +883,7 @@ schema CertManagerIoV1IssuerSpecAcmeSolversItems0Http01GatewayHTTPRoute:
         When solving an HTTP-01 challenge, cert-manager creates an HTTPRoute.
         cert-manager needs to know which parentRefs should be used when creating
         the HTTPRoute. Usually, the parentRef references a Gateway. See:
-        https://gateway-api.sigs.k8s.io/api-types/httproute/#attaching-to-gateways
+        https://gateway-api.sigs.k8s.io/reference/api-types/httproute/#attaching-to-gateways
     podTemplate : CertManagerIoV1IssuerSpecAcmeSolversItems0Http01GatewayHTTPRoutePodTemplate, default is Undefined, optional
         pod template
     serviceType : str, default is Undefined, optional
@@ -3421,6 +3457,8 @@ schema CertManagerIoV1IssuerSpecVaultAuth:
     ----------
     appRole : CertManagerIoV1IssuerSpecVaultAuthAppRole, default is Undefined, optional
         app role
+    aws : CertManagerIoV1IssuerSpecVaultAuthAws, default is Undefined, optional
+        aws
     clientCertificate : CertManagerIoV1IssuerSpecVaultAuthClientCertificate, default is Undefined, optional
         client certificate
     kubernetes : CertManagerIoV1IssuerSpecVaultAuthKubernetes, default is Undefined, optional
@@ -3429,6 +3467,7 @@ schema CertManagerIoV1IssuerSpecVaultAuth:
         token secret ref
     """
     appRole?: CertManagerIoV1IssuerSpecVaultAuthAppRole
+    aws?: CertManagerIoV1IssuerSpecVaultAuthAws
     clientCertificate?: CertManagerIoV1IssuerSpecVaultAuthClientCertificate
     kubernetes?: CertManagerIoV1IssuerSpecVaultAuthKubernetes
     tokenSecretRef?: CertManagerIoV1IssuerSpecVaultAuthTokenSecretRef
@@ -3473,6 +3512,62 @@ schema CertManagerIoV1IssuerSpecVaultAuthAppRoleSecretRef:
         More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
     """
     key?: str
+    name: str
+
+schema CertManagerIoV1IssuerSpecVaultAuthAws:
+    r"""
+    AWS authenticates with Vault using AWS IAM authentication.
+    This allows authentication using IAM roles for service accounts (IRSA),
+    EKS Pod Identity (PIA), or ambient credentials (EC2 instance profiles, ECS task role).
+
+    Attributes
+    ----------
+    iamRoleArn : str, default is Undefined, optional
+        The ARN of the AWS IAM role to assume using the Kubernetes service account
+        token. Required when using IRSA (serviceAccountRef is set).
+        This role must have a trust policy that allows the OIDC provider to assume it.
+    mountPath : str, default is Undefined, optional
+        The Vault mountPath here is the mount path to use when authenticating with
+        Vault. For example, setting a value to `/v1/auth/foo`, will use the path
+        `/v1/auth/foo/login` to authenticate with Vault. If unspecified, the
+        default value "/v1/auth/aws" will be used.
+    region : str, default is Undefined, optional
+        The AWS region to use for authentication. If not specified, the region
+        will be determined from AWS_REGION or AWS_DEFAULT_REGION environment
+        variables, falling back to "us-east-1" if not set.
+    role : str, default is Undefined, required
+        A required field containing the Vault Role to assume when authenticating.
+    serviceAccountRef : CertManagerIoV1IssuerSpecVaultAuthAwsServiceAccountRef, default is Undefined, optional
+        service account ref
+    vaultHeaderValue : str, default is Undefined, optional
+        The Vault header value to include in the STS signing request.
+        This is used to prevent replay attacks.
+    """
+    iamRoleArn?: str
+    mountPath?: str
+    region?: str
+    role: str
+
+    serviceAccountRef?: CertManagerIoV1IssuerSpecVaultAuthAwsServiceAccountRef
+    vaultHeaderValue?: str
+
+    check:
+        len(role) >= 1
+
+schema CertManagerIoV1IssuerSpecVaultAuthAwsServiceAccountRef:
+    r"""
+    A reference to a service account that will be used to request a web identity
+    token for IRSA (IAM Roles for Service Accounts) authentication.
+
+    Attributes
+    ----------
+    audiences : [str], default is Undefined, optional
+        TokenAudiences is an optional list of extra audiences to include in the token passed to Vault.
+        The default audiences are always included in the token.
+    name : str, default is Undefined, required
+        Name of the ServiceAccount used to request a token.
+    """
+    audiences?: [str]
     name: str
 
 schema CertManagerIoV1IssuerSpecVaultAuthClientCertificate:
@@ -3648,6 +3743,8 @@ schema CertManagerIoV1IssuerSpecVenafi:
     ----------
     cloud : CertManagerIoV1IssuerSpecVenafiCloud, default is Undefined, optional
         cloud
+    ngts : CertManagerIoV1IssuerSpecVenafiNgts, default is Undefined, optional
+        ngts
     tpp : CertManagerIoV1IssuerSpecVenafiTpp, default is Undefined, optional
         tpp
     zone : str, default is Undefined, required
@@ -3657,6 +3754,7 @@ schema CertManagerIoV1IssuerSpecVenafi:
         This field is required.
     """
     cloud?: CertManagerIoV1IssuerSpecVenafiCloud
+    ngts?: CertManagerIoV1IssuerSpecVenafiNgts
     tpp?: CertManagerIoV1IssuerSpecVenafiTpp
     zone: str
 
@@ -3692,6 +3790,60 @@ schema CertManagerIoV1IssuerSpecVenafiCloudAPITokenSecretRef:
         More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
     """
     key?: str
+    name: str
+
+schema CertManagerIoV1IssuerSpecVenafiNgts:
+    r"""
+    NGTS specifies Palo Alto Networks Next Generation Trust Services (NGTS) configuration
+    using OAuth 2.0 Client Credentials. Only one of tpp, cloud, or ngts may be specified.
+
+    Attributes
+    ----------
+    credentialsRef : CertManagerIoV1IssuerSpecVenafiNgtsCredentialsRef, default is Undefined, required
+        credentials ref
+    tokenEndpoint : str, default is Undefined, optional
+        TokenEndpoint is the OAuth 2.0 token endpoint URL used to obtain access tokens,
+        for example "https://auth.apps.paloaltonetworks.com/oauth2/access_token".
+        Defaults to "https://auth.apps.paloaltonetworks.com/oauth2/access_token" if not set.
+    tsgID : str, default is Undefined, required
+        TSGID is the Tenant Service Group ID used to scope the OAuth 2.0 access token,
+        for example "1234567890". The tsg_id: prefix is added automatically.
+        It must be the 10-digit TSG ID of the tenant, not a workspace ID. If it is
+        shorter than 10 digits, for example because a workspace ID was used by
+        mistake, the Issuer does not become Ready and reports that the scope is
+        not in the format "tsg_id:<TSG_ID>". To issue certificates in a
+        workspace, set WorkspaceID as well.
+        This field is required.
+    url : str, default is Undefined, optional
+        URL is the base URL for the NGTS API endpoint.
+        Defaults to "https://api.strata.paloaltonetworks.com/ngts" if not set.
+    workspaceID : str, default is Undefined, optional
+        WorkspaceID is the ID of the NGTS workspace to send requests to,
+        for example "1001". When set, it is sent as the workspace_id query
+        parameter on every NGTS API request. It does not replace TSGID: the
+        access token is still scoped to the tenant, so TSGID must remain the
+        tenant's 10-digit TSG ID. If not set, no workspace is sent.
+    """
+    credentialsRef: CertManagerIoV1IssuerSpecVenafiNgtsCredentialsRef
+
+    tokenEndpoint?: str
+    tsgID: str
+
+    url?: str
+    workspaceID?: str
+
+schema CertManagerIoV1IssuerSpecVenafiNgtsCredentialsRef:
+    r"""
+    CredentialsRef is a reference to a Kubernetes Secret containing the OAuth 2.0
+    Client ID and Client Secret. The secret must contain the keys 'client-id' and
+    'client-secret'.
+
+    Attributes
+    ----------
+    name : str, default is Undefined, required
+        Name of the resource being referred to.
+        More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+    """
     name: str
 
 schema CertManagerIoV1IssuerSpecVenafiTpp:

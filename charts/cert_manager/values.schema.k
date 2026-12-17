@@ -12,7 +12,7 @@ schema Values:
     acmesolver : ValuesAcmesolver, optional
         +docs:section=ACME Solver
     affinity : ValuesAffinity, optional
-        A Kubernetes Affinity, if required. For more information, see [Affinity v1 core](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.27/#affinity-v1-core).
+        A Kubernetes Affinity, if required. For more information, see [Affinity](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#affinity-and-anti-affinity).
 
         For example:
           affinity:
@@ -24,6 +24,7 @@ schema Values:
                    operator: In
                    values:
                    - master
+    app : ValuesApp, optional
     approveSignerNames : [str], optional
         List of signer names that cert-manager will approve by default. CertificateRequests
         referencing these signer names will be auto-approved by cert-manager. Defaults to just
@@ -32,12 +33,20 @@ schema Values:
         because, e.g., you are using approver-policy, you can enable 'disableAutoApproval'.
         ref: https://cert-manager.io/docs/concepts/certificaterequest/#approval
         +docs:property
+    automountServiceAccountToken : bool, optional, default is True
+        Automounting API credentials for the vault-issuer pod.
+        Required: the controller talks to the Kubernetes API.
+        +docs:property
     cainjector : ValuesCainjector, optional
         +docs:section=CA Injector
     clusterResourceNamespace : str, optional, default is ""
         Override the namespace used to store DNS provider credentials etc. for ClusterIssuer
         resources. By default, the same namespace as cert-manager is deployed within is
         used. This namespace will not be automatically created by the Helm chart.
+    commonAnnotations : ValuesCommonAnnotations, optional
+        Annotations to apply to all resources
+    commonLabels : ValuesCommonLabels, optional
+        Labels to apply to all resources
     config : ValuesConfig, optional
         This property is used to configure options for the controller pod.
         This allows setting options that would usually be provided using flags.
@@ -58,15 +67,18 @@ schema Values:
            kubernetesAPIQPS: 9000
            kubernetesAPIBurst: 9000
            numberOfConcurrentWorkers: 200
-           enableGatewayAPI: true
-           # Feature gates as of v1.20.0. Listed with their default values.
+           gatewayAPI:
+             enabled: true
+           # Feature gates as of v1.21.0. Listed with their default values.
            # See https://cert-manager.io/docs/cli/controller/
            featureGates:
              AllAlpha: false # ALPHA - default=false
              AllBeta: false # BETA - default=false
              ACMEHTTP01IngressPathTypeExact: true # BETA - default=true
+             ACMEUseARI: false # ALPHA - default=false
              ExperimentalCertificateSigningRequestControllers: false # ALPHA - default=false
              ExperimentalGatewayAPISupport: true # BETA - default=true
+             ListenerSets: false # ALPHA - default=false
              LiteralCertificateSubject: true # BETA - default=true
              NameConstraints: true # BETA - default=true
              OtherNames: true # BETA - default=true
@@ -89,6 +101,9 @@ schema Values:
              maxPrivateKeySize: 13000      # Maximum size in bytes for private keys (default: 13000)
              maxChainLength: 95000         # Maximum size in bytes for certificate chains (default: 95000)
              maxBundleSize: 330000         # Maximum size in bytes for certificate bundles (default: 330000)
+           # Configure certificate request backoff durations
+           certificateRequestMinimumBackoffDuration: 1h
+           certificateRequestMaximumBackoffDuration: 32h
     containerSecurityContext : ValuesContainerSecurityContext, optional
         Container Security Context to be set on the controller component container.
         For more information, see [Configure a Security Context for a Pod or Container](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/).
@@ -122,6 +137,15 @@ schema Values:
         See https://helm.sh/docs/chart_best_practices/dependencies/#conditions-and-tags
         for more info.
         +docs:hidden
+    externalIssuers : ValuesExternalIssuers, optional
+        Install external (out-of-tree) issuers as Helm sub-charts in place of the
+        equivalent in-tree issuers.
+
+        Enabling an external issuer installs its sub-chart and disables the
+        corresponding in-tree controllers by passing
+        `--controllers=-certificaterequests-issuer-<name>,-certificatesigningrequests-issuer-<name>`
+        to the cert-manager controller. This composes with any `--controllers` flag
+        in `extraArgs`.
     extraArgs : [any], optional
         Additional command line flags to pass to cert-manager controller binary.
         To see all available flags run `docker run quay.io/jetstack/cert-manager-controller:<version> --help`.
@@ -137,7 +161,7 @@ schema Values:
 
         extraEnv:
           - name: AWS_EC2_METADATA_SERVICE_ENDPOINT
-          - value: http://127.0.0.1:9911
+            value: http://127.0.0.1:9911
         extraContainers:
           - name: rolesanywhere-credential-helper
             image: public.ecr.aws/rolesanywhere/credential-helper:latest
@@ -194,6 +218,10 @@ schema Values:
         - jetstack
         - cert-manager
         +docs:property
+    imagePullSecrets : [any], optional
+        For Private docker registries, authentication is needed. Registry secrets are
+        applied to the pod spec, so they take effect whether or not the chart
+        creates the ServiceAccount.
     imageRegistry : str, optional, default is "quay.io"
         The container registry used for all cert-manager images by default.
         This can include path prefixes (e.g. `artifactory.example.com/docker`).
@@ -210,10 +238,11 @@ schema Values:
         restarts the controller in case of a skew between the system clock and the monotonic clock.
         LivenessProbe durations and thresholds are based on those used for the Kubernetes
         controller-manager. For more information see the following on the
-        [Kubernetes GitHub repository](https://github.com/kubernetes/kubernetes/blob/806b30170c61a38fedd54cc9ede4cd6275a1ad3b/cmd/kubeadm/app/util/staticpod/utils.go#L241-L245)
+        [Kubernetes GitHub repository](https://github.com/kubernetes/kubernetes/blob/806b30170c61a38fedd54cc9ede4cd6275a1ad3b/cmd/kubeadm/app/util/staticpod/utils.go#L241-L245).
         +docs:property
     maxConcurrentChallenges : int, optional, default is 60
         The maximum number of challenges that can be scheduled as 'processing' at once.
+    nameOverride : str, optional, default is ""
     namespace : str, optional, default is ""
         This namespace allows you to define where the services are installed into.
         If not set then they use the namespace of the release.
@@ -222,7 +251,7 @@ schema Values:
         Enables default network policies for cert-manager.
         This provides a way for you to restrict network traffic
         between cert-manager components and other pods.
-        For more information, see [Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/)
+        For more information, see [Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/).
         NOTE: an incorrect networkPolicy will cause traffic to be dropped
     nodeSelector : ValuesNodeSelector, optional
         The nodeSelector on Pods tells Kubernetes to schedule Pods on the nodes with
@@ -235,6 +264,12 @@ schema Values:
     podDisruptionBudget : ValuesPodDisruptionBudget, optional
     podLabels : ValuesPodLabels, optional
         Optional additional labels to add to the controller Pods.
+    podSecurityContext : ValuesPodSecurityContext, optional
+        Security Context to be set on the vault-issuer Pod. For more information,
+        see [Configure a Security Context for a Pod or Container](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/).
+    priorityClassName : str, optional, default is ""
+        Configure the priority class of the pod. For more information, see
+        [PriorityClass](https://kubernetes.io/docs/concepts/scheduling-eviction/pod-priority-preemption/#priorityclass).
     prometheus : ValuesPrometheus, optional
         +docs:section=Prometheus
     replicaCount : int, optional, default is 1
@@ -256,6 +291,16 @@ schema Values:
            memory: 32Mi
 
         For more information, see [Resource Management for Pods and Containers](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/).
+    revisionHistoryLimit : int, optional, default is 10
+        The number of old ReplicaSets to retain to allow rollback.
+        If set to 0, no old ReplicaSets are retained.
+        +docs:type=number,null
+    runtimeClassName : str, optional, default is ""
+        A Kubernetes Runtime Class to apply to ACME HTTP01 solver pods, if required. For more information, see [Runtime Class](https://kubernetes.io/docs/concepts/containers/).
+
+        For example:
+          runtimeClassName: gvisor
+        +docs:property
     securityContext : ValuesSecurityContext, optional
         Pod Security Context.
         For more information, see [Configure a Security Context for a Pod or Container](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/).
@@ -288,7 +333,7 @@ schema Values:
              maxSurge: 0
              maxUnavailable: 1
     tolerations : [any], optional
-        A list of Kubernetes Tolerations, if required. For more information, see [Toleration v1 core](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.27/#toleration-v1-core).
+        A list of Kubernetes Tolerations, if required. For more information, see [Tolerations](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/).
 
         For example:
           tolerations:
@@ -297,7 +342,7 @@ schema Values:
             value: master
             effect: NoSchedule
     topologySpreadConstraints : [any], optional
-        A list of Kubernetes TopologySpreadConstraints, if required. For more information, see [Topology spread constraint v1 core](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.27/#topologyspreadconstraint-v1-core
+        A list of Kubernetes TopologySpreadConstraints, if required. For more information, see [Topology Spread Constraints](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/).
 
         For example:
           topologySpreadConstraints:
@@ -308,6 +353,23 @@ schema Values:
               matchLabels:
                 app.kubernetes.io/instance: cert-manager
                 app.kubernetes.io/component: controller
+    "vault-issuer" : ValuesVaultIssuer, optional
+        Values passed through to the vault-issuer sub-chart when
+        `externalIssuers.vault` is true. For the available options, see
+        https://github.com/cert-manager/vault-issuer/blob/main/deploy/charts/vault-issuer/README.md
+
+        `vault-issuer.app.issuer.clusterResourceNamespace` must equal the namespace
+        cert-manager reads ClusterIssuer Secrets from: `clusterResourceNamespace` if
+        set, otherwise the release namespace. The sub-chart defaults it to
+        `cert-manager`, so set it explicitly when installing anywhere else. The chart
+        refuses to render if the two disagree.
+
+        For example:
+         vault-issuer:
+           app:
+             logLevel: 2
+             issuer:
+               clusterResourceNamespace: my-cert-manager-namespace
     volumeMounts : [any], optional
         Additional volume mounts to add to the cert-manager controller container.
     volumes : [any], optional
@@ -318,9 +380,13 @@ schema Values:
     [...str]: any
     acmesolver?: ValuesAcmesolver
     affinity?: ValuesAffinity
+    app?: ValuesApp
     approveSignerNames?: [str]
+    automountServiceAccountToken?: bool
     cainjector?: ValuesCainjector
     clusterResourceNamespace?: str
+    commonAnnotations?: ValuesCommonAnnotations
+    commonLabels?: ValuesCommonLabels
     config?: ValuesConfig
     containerSecurityContext?: ValuesContainerSecurityContext
     crds?: ValuesCrds
@@ -331,6 +397,7 @@ schema Values:
     enableCertificateOwnerRef?: bool
     enableServiceLinks?: bool
     enabled?: bool
+    externalIssuers?: ValuesExternalIssuers
     extraArgs?: [any]
     extraContainers?: [any]
     extraEnv?: [any]
@@ -340,25 +407,32 @@ schema Values:
     hostAliases?: [any]
     image?: ValuesImage
     imageNamespace?: str
+    imagePullSecrets?: [any]
     imageRegistry?: str
     ingressShim?: ValuesIngressShim
     installCRDs?: bool
     livenessProbe?: ValuesLivenessProbe
     maxConcurrentChallenges?: int
+    nameOverride?: str
     namespace?: str
     networkPolicy?: ValuesNetworkPolicy
     nodeSelector?: ValuesNodeSelector
     podDisruptionBudget?: ValuesPodDisruptionBudget
     podLabels?: ValuesPodLabels
+    podSecurityContext?: ValuesPodSecurityContext
+    priorityClassName?: str
     prometheus?: ValuesPrometheus
     replicaCount?: int
     resources?: ValuesResources
+    revisionHistoryLimit?: int
+    runtimeClassName?: str
     securityContext?: ValuesSecurityContext
     serviceAccount?: ValuesServiceAccount
     startupapicheck?: ValuesStartupapicheck
     strategy?: ValuesStrategy
     tolerations?: [any]
     topologySpreadConstraints?: [any]
+    "vault-issuer"?: ValuesVaultIssuer
     volumeMounts?: [any]
     volumes?: [any]
     webhook?: ValuesWebhook
@@ -370,9 +444,16 @@ schema ValuesAcmesolver:
     Attributes
     ----------
     image : ValuesAcmesolverImage, optional
+    runtimeClassName : str, optional, default is ""
+        A Kubernetes Runtime Class to apply to ACME HTTP01 solver pods, if required. For more information, see [Runtime Class](https://kubernetes.io/docs/concepts/containers/).
+
+        For example:
+          runtimeClassName: gvisor
+        +docs:property
     """
     [...str]: any
     image?: ValuesAcmesolverImage
+    runtimeClassName?: str
 
 schema ValuesAcmesolverImage:
     r"""
@@ -396,7 +477,7 @@ schema ValuesAcmesolverImage:
 
 schema ValuesAffinity:
     r"""
-    A Kubernetes Affinity, if required. For more information, see [Affinity v1 core](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.27/#affinity-v1-core).
+    A Kubernetes Affinity, if required. For more information, see [Affinity](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#affinity-and-anti-affinity).
 
     For example:
       affinity:
@@ -411,6 +492,286 @@ schema ValuesAffinity:
     """
     [...str]: any
 
+schema ValuesApp:
+    r"""
+    ValuesApp
+
+    Attributes
+    ----------
+    extraArgs : [any], optional
+        Extra command line arguments passed to vault-issuer.
+    issuer : ValuesAppIssuer, optional
+    leaderElection : ValuesAppLeaderElection, optional
+    logFormat : str, optional, default is "text"
+        The format of vault-issuer logging. Accepted values are text or json.
+    logLevel : int, optional, default is 1
+        The verbosity of vault-issuer logging. This takes a value from 1-5, with
+        the higher value being more verbose.
+    metrics : ValuesAppMetrics, optional
+        +docs:section=Metrics
+    podAnnotations : ValuesAppPodAnnotations, optional
+        Pod annotations to add to vault-issuer pods.
+    podLabels : ValuesAppPodLabels, optional
+        Pod labels to add to vault-issuer pods.
+    readinessProbe : ValuesAppReadinessProbe, optional
+    securityContext : ValuesAppSecurityContext, optional
+        Security Context to be set on the vault-issuer app container. For more
+        information, see [Configure a Security Context for a Pod or Container](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/).
+        +docs:property
+    """
+    [...str]: any
+    extraArgs?: [any]
+    issuer?: ValuesAppIssuer
+    leaderElection?: ValuesAppLeaderElection
+    logFormat?: str
+    logLevel?: int
+    metrics?: ValuesAppMetrics
+    podAnnotations?: ValuesAppPodAnnotations
+    podLabels?: ValuesAppPodLabels
+    readinessProbe?: ValuesAppReadinessProbe
+    securityContext?: ValuesAppSecurityContext
+
+schema ValuesAppIssuer:
+    r"""
+    ValuesAppIssuer
+
+    Attributes
+    ----------
+    ambientCredentials : bool, optional, default is False
+        Allow namespaced Issuers to authenticate with credentials drawn from the
+        controller's environment, such as instance metadata or IRSA, rather than
+        from the Issuer's spec.
+
+        This is off by default: anyone who can create an Issuer in any namespace
+        could otherwise borrow the controller's cloud identity.
+    clusterAmbientCredentials : bool, optional, default is True
+        Allow ClusterIssuers to authenticate with credentials drawn from the
+        controller's environment. ClusterIssuers are cluster-scoped and
+        therefore managed by cluster administrators, so this is on by default.
+    clusterResourceNamespace : str, optional, default is "cert-manager"
+        The namespace Secrets referenced by a ClusterIssuer are read from.
+
+        Namespaced Issuers always read their Secrets from their own namespace;
+        this setting only applies to cluster-scoped Issuers, which have no
+        namespace of their own.
+
+        This must equal the `clusterResourceNamespace` of the cert-manager
+        installation vault-issuer is replacing (cert-manager defaults it to its
+        own namespace), otherwise existing ClusterIssuers cannot find their
+        Secrets and go NotReady.
+    maxRetryDuration : str, optional, default is "2m"
+        How long a CertificateRequest is retried after a transient signing
+        error, measured from when the request was created. Once exceeded, the
+        request fails and cert-manager creates a new one.
+    """
+    [...str]: any
+    ambientCredentials?: bool
+    clusterAmbientCredentials?: bool
+    clusterResourceNamespace?: str
+    maxRetryDuration?: str
+
+schema ValuesAppLeaderElection:
+    r"""
+    ValuesAppLeaderElection
+
+    Attributes
+    ----------
+    enabled : bool, optional, default is True
+        Whether to enable leader election for vault-issuer.
+    leaseDuration : str, optional, default is "15s"
+        The duration that non-leader candidates will wait to force acquire
+        leadership.
+        The default should be sufficient in a healthy cluster but can be
+        slightly increased to prevent vault-issuer from restart-looping when the
+        API server is overloaded.
+    renewDeadline : str, optional, default is "10s"
+        The interval between attempts by the acting leader to renew a leadership
+        slot before it stops leading.
+        This MUST be less than or equal to the lease duration.
+        The default should be sufficient in a healthy cluster but can be
+        slightly increased to prevent vault-issuer from restart-looping when the
+        API server is overloaded.
+    """
+    [...str]: any
+    enabled?: bool
+    leaseDuration?: str
+    renewDeadline?: str
+
+schema ValuesAppMetrics:
+    r"""
+    +docs:section=Metrics
+
+    Attributes
+    ----------
+    port : int, optional, default is 9402
+        The port for exposing Prometheus metrics on 0.0.0.0 on path '/metrics'.
+    service : ValuesAppMetricsService, optional
+        The service to expose metrics endpoint.
+    """
+    [...str]: any
+    port?: int
+    service?: ValuesAppMetricsService
+
+schema ValuesAppMetricsService:
+    r"""
+    The service to expose metrics endpoint.
+
+    Attributes
+    ----------
+    enabled : bool, optional, default is True
+        Create a Service resource to expose the metrics endpoint.
+    ipFamilies : [any], optional
+        Sets the families that should be supported and the order in which they
+        should be applied to ClusterIP as well. Can be IPv4 and/or IPv6.
+    ipFamilyPolicy : str, optional, default is ""
+        Set the ip family policy to configure dual-stack see [Configure dual-stack](https://kubernetes.io/docs/concepts/services-networking/dual-stack/#services)
+    servicemonitor : ValuesAppMetricsServiceServicemonitor, optional
+        The ServiceMonitor resource for this Service.
+    $type : str, optional, default is "ClusterIP"
+        The Service type to expose metrics.
+    """
+    [...str]: any
+    enabled?: bool
+    ipFamilies?: [any]
+    ipFamilyPolicy?: str
+    servicemonitor?: ValuesAppMetricsServiceServicemonitor
+    $type?: str
+
+schema ValuesAppMetricsServiceServicemonitor:
+    r"""
+    The ServiceMonitor resource for this Service.
+
+    Attributes
+    ----------
+    enabled : bool, optional, default is False
+        Create a Prometheus ServiceMonitor for vault-issuer.
+    endpointAdditionalProperties : ValuesAppMetricsServiceServicemonitorEndpointAdditionalProperties, optional
+        EndpointAdditionalProperties allows setting additional properties on
+        the endpoint such as relabelings, metricRelabelings etc.
+
+        For example:
+         endpointAdditionalProperties:
+          relabelings:
+          - action: replace
+            sourceLabels:
+            - __meta_kubernetes_pod_node_name
+            targetLabel: instance
+
+        +docs:property
+    interval : str, optional, default is "10s"
+        The interval to scrape the metrics.
+    labels : ValuesAppMetricsServiceServicemonitorLabels, optional
+        Additional labels to add to the ServiceMonitor.
+    prometheusInstance : str, optional, default is "default"
+        Sets the value of the "prometheus" label on the ServiceMonitor.
+        This is used so that separate Prometheus instances can select
+        different ServiceMonitors using labels.
+    scrapeTimeout : str, optional, default is "5s"
+        The timeout for a metrics scrape.
+    """
+    [...str]: any
+    enabled?: bool
+    endpointAdditionalProperties?: ValuesAppMetricsServiceServicemonitorEndpointAdditionalProperties
+    interval?: str
+    labels?: ValuesAppMetricsServiceServicemonitorLabels
+    prometheusInstance?: str
+    scrapeTimeout?: str
+
+schema ValuesAppMetricsServiceServicemonitorEndpointAdditionalProperties:
+    r"""
+    EndpointAdditionalProperties allows setting additional properties on
+    the endpoint such as relabelings, metricRelabelings etc.
+
+    For example:
+     endpointAdditionalProperties:
+      relabelings:
+      - action: replace
+        sourceLabels:
+        - __meta_kubernetes_pod_node_name
+        targetLabel: instance
+
+    +docs:property
+    """
+    [...str]: any
+
+schema ValuesAppMetricsServiceServicemonitorLabels:
+    r"""
+    Additional labels to add to the ServiceMonitor.
+    """
+    [...str]: any
+
+schema ValuesAppPodAnnotations:
+    r"""
+    Pod annotations to add to vault-issuer pods.
+    """
+    [...str]: any
+
+schema ValuesAppPodLabels:
+    r"""
+    Pod labels to add to vault-issuer pods.
+    """
+    [...str]: any
+
+schema ValuesAppReadinessProbe:
+    r"""
+    ValuesAppReadinessProbe
+
+    Attributes
+    ----------
+    path : str, optional, default is "/readyz"
+        The path on which to expose the vault-issuer HTTP readiness probe using
+        the default network interface.
+    port : int, optional, default is 6060
+        The container port on which to expose the vault-issuer HTTP readiness
+        probe using the default network interface.
+    """
+    [...str]: any
+    path?: str
+    port?: int
+
+schema ValuesAppSecurityContext:
+    r"""
+    Security Context to be set on the vault-issuer app container. For more
+    information, see [Configure a Security Context for a Pod or Container](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/).
+    +docs:property
+
+    Attributes
+    ----------
+    allowPrivilegeEscalation : bool, optional, default is False
+    capabilities : ValuesAppSecurityContextCapabilities, optional
+    readOnlyRootFilesystem : bool, optional, default is True
+    runAsNonRoot : bool, optional, default is True
+    seccompProfile : ValuesAppSecurityContextSeccompProfile, optional
+    """
+    [...str]: any
+    allowPrivilegeEscalation?: bool
+    capabilities?: ValuesAppSecurityContextCapabilities
+    readOnlyRootFilesystem?: bool
+    runAsNonRoot?: bool
+    seccompProfile?: ValuesAppSecurityContextSeccompProfile
+
+schema ValuesAppSecurityContextCapabilities:
+    r"""
+    ValuesAppSecurityContextCapabilities
+
+    Attributes
+    ----------
+    drop : [str], optional
+    """
+    [...str]: any
+    drop?: [str]
+
+schema ValuesAppSecurityContextSeccompProfile:
+    r"""
+    ValuesAppSecurityContextSeccompProfile
+
+    Attributes
+    ----------
+    $type : str, optional, default is "RuntimeDefault"
+    """
+    [...str]: any
+    $type?: str
+
 schema ValuesCainjector:
     r"""
     +docs:section=CA Injector
@@ -418,7 +779,7 @@ schema ValuesCainjector:
     Attributes
     ----------
     affinity : ValuesCainjectorAffinity, optional
-        A Kubernetes Affinity, if required. For more information, see [Affinity v1 core](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.27/#affinity-v1-core).
+        A Kubernetes Affinity, if required. For more information, see [Affinity](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#affinity-and-anti-affinity).
 
         For example:
           affinity:
@@ -481,7 +842,7 @@ schema ValuesCainjector:
         Enables default network policies for cainjector.
         This provides a way for you to restrict network traffic
         between cert-manager components and other pods.
-        For more information, see [Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/)
+        For more information, see [Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/).
         NOTE: an incorrect networkPolicy will cause traffic to be dropped
     nodeSelector : ValuesCainjectorNodeSelector, optional
         The nodeSelector on Pods tells Kubernetes to schedule Pods on the nodes with
@@ -513,6 +874,12 @@ schema ValuesCainjector:
            memory: 32Mi
 
         For more information, see [Resource Management for Pods and Containers](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/).
+    runtimeClassName : str, optional, default is ""
+        A Kubernetes Runtime Class to apply to ACME HTTP01 solver pods, if required. For more information, see [Runtime Class](https://kubernetes.io/docs/concepts/containers/).
+
+        For example:
+          runtimeClassName: gvisor
+        +docs:property
     securityContext : ValuesCainjectorSecurityContext, optional
         Pod Security Context to be set on the cainjector component Pod
         For more information, see [Configure a Security Context for a Pod or Container](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/).
@@ -531,7 +898,7 @@ schema ValuesCainjector:
              maxSurge: 0
              maxUnavailable: 1
     tolerations : [any], optional
-        A list of Kubernetes Tolerations, if required. For more information, see [Toleration v1 core](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.27/#toleration-v1-core).
+        A list of Kubernetes Tolerations, if required. For more information, see [Tolerations](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/).
 
         For example:
           tolerations:
@@ -540,7 +907,7 @@ schema ValuesCainjector:
             value: master
             effect: NoSchedule
     topologySpreadConstraints : [any], optional
-        A list of Kubernetes TopologySpreadConstraints, if required. For more information, see [Topology spread constraint v1 core](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.27/#topologyspreadconstraint-v1-core).
+        A list of Kubernetes TopologySpreadConstraints, if required. For more information, see [Topology Spread Constraints](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/).
 
         For example:
           topologySpreadConstraints:
@@ -572,6 +939,7 @@ schema ValuesCainjector:
     podLabels?: ValuesCainjectorPodLabels
     replicaCount?: int
     resources?: ValuesCainjectorResources
+    runtimeClassName?: str
     securityContext?: ValuesCainjectorSecurityContext
     serviceAccount?: ValuesCainjectorServiceAccount
     serviceLabels?: ValuesCainjectorServiceLabels
@@ -583,7 +951,7 @@ schema ValuesCainjector:
 
 schema ValuesCainjectorAffinity:
     r"""
-    A Kubernetes Affinity, if required. For more information, see [Affinity v1 core](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.27/#affinity-v1-core).
+    A Kubernetes Affinity, if required. For more information, see [Affinity](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#affinity-and-anti-affinity).
 
     For example:
       affinity:
@@ -679,7 +1047,7 @@ schema ValuesCainjectorNetworkPolicy:
     Enables default network policies for cainjector.
     This provides a way for you to restrict network traffic
     between cert-manager components and other pods.
-    For more information, see [Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/)
+    For more information, see [Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/).
     NOTE: an incorrect networkPolicy will cause traffic to be dropped
 
     Attributes
@@ -863,6 +1231,18 @@ schema ValuesCainjectorStrategy:
     """
     [...str]: any
 
+schema ValuesCommonAnnotations:
+    r"""
+    Annotations to apply to all resources
+    """
+    [...str]: any
+
+schema ValuesCommonLabels:
+    r"""
+    Labels to apply to all resources
+    """
+    [...str]: any
+
 schema ValuesConfig:
     r"""
     This property is used to configure options for the controller pod.
@@ -884,15 +1264,18 @@ schema ValuesConfig:
        kubernetesAPIQPS: 9000
        kubernetesAPIBurst: 9000
        numberOfConcurrentWorkers: 200
-       enableGatewayAPI: true
-       # Feature gates as of v1.20.0. Listed with their default values.
+       gatewayAPI:
+         enabled: true
+       # Feature gates as of v1.21.0. Listed with their default values.
        # See https://cert-manager.io/docs/cli/controller/
        featureGates:
          AllAlpha: false # ALPHA - default=false
          AllBeta: false # BETA - default=false
          ACMEHTTP01IngressPathTypeExact: true # BETA - default=true
+         ACMEUseARI: false # ALPHA - default=false
          ExperimentalCertificateSigningRequestControllers: false # ALPHA - default=false
          ExperimentalGatewayAPISupport: true # BETA - default=true
+         ListenerSets: false # ALPHA - default=false
          LiteralCertificateSubject: true # BETA - default=true
          NameConstraints: true # BETA - default=true
          OtherNames: true # BETA - default=true
@@ -915,6 +1298,9 @@ schema ValuesConfig:
          maxPrivateKeySize: 13000      # Maximum size in bytes for private keys (default: 13000)
          maxChainLength: 95000         # Maximum size in bytes for certificate chains (default: 95000)
          maxBundleSize: 330000         # Maximum size in bytes for certificate bundles (default: 330000)
+       # Configure certificate request backoff durations
+       certificateRequestMinimumBackoffDuration: 1h
+       certificateRequestMaximumBackoffDuration: 32h
     """
     [...str]: any
 
@@ -966,6 +1352,29 @@ schema ValuesCrds:
     enabled?: bool
     keep?: bool
 
+schema ValuesExternalIssuers:
+    r"""
+    Install external (out-of-tree) issuers as Helm sub-charts in place of the
+    equivalent in-tree issuers.
+
+    Enabling an external issuer installs its sub-chart and disables the
+    corresponding in-tree controllers by passing
+    `--controllers=-certificaterequests-issuer-<name>,-certificatesigningrequests-issuer-<name>`
+    to the cert-manager controller. This composes with any `--controllers` flag
+    in `extraArgs`.
+
+    Attributes
+    ----------
+    vault : bool, optional, default is False
+        Install the external vault-issuer (https://github.com/cert-manager/vault-issuer)
+        and disable the in-tree Vault issuer controllers.
+
+        This option is experimental. vault-issuer is not yet ready for production
+        use, and this option may change or be removed in a future release.
+    """
+    [...str]: any
+    vault?: bool
+
 schema ValuesGlobal:
     r"""
     Default values for cert-manager.
@@ -976,12 +1385,17 @@ schema ValuesGlobal:
     ----------
     commonLabels : ValuesGlobalCommonLabels, optional
         Labels to apply to all resources.
-        Please note that this does not add labels to the resources created dynamically by the controllers.
-        For these resources, you have to add the labels in the template in the cert-manager custom resource:
-        For example, podTemplate/ ingressTemplate in ACMEChallengeSolverHTTP01Ingress
-        For more information, see the [cert-manager documentation](https://cert-manager.io/docs/reference/api-docs/#acme.cert-manager.io/v1.ACMEChallengeSolverHTTP01Ingress).
-        For example, secretTemplate in CertificateSpec
-        For more information, see the [cert-manager documentation](https://cert-manager.io/docs/reference/api-docs/#cert-manager.io/v1.CertificateSpec).
+        These labels are also applied to dynamically-created ACME HTTP01 solver resources
+        (pods, services, ingresses, or Gateway API HTTPRoutes).
+        The following ACME identity label keys are reserved and will be
+        silently ignored on dynamically-created resources: acme.cert-manager.io/http-domain,
+        acme.cert-manager.io/http-token, acme.cert-manager.io/http01-solver.
+        For per-Issuer-specific labels, use the HTTP01 ingress solver podTemplate and
+        ingressTemplate fields for pod/ingress resources, or the gatewayHTTPRoute
+        solver labels field for Gateway API HTTPRoute resources.
+        These override the chart's own labels but not podLabels, serviceLabels or
+        serviceAccount.labels, and cannot change the selector labels on the Pods
+        or on the Services the ServiceMonitor selects.
     imagePullSecrets : [any], optional
         Reference to one or more secrets to be used when pulling images.
         For more information, see [Pull an Image from a Private Registry](https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/).
@@ -1017,6 +1431,12 @@ schema ValuesGlobal:
         See [limitations](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/#limitations) for details.
         +docs:property
         hostUsers: false
+    runtimeClassName : str, optional, default is ""
+        A Kubernetes Runtime Class to apply to ACME HTTP01 solver pods, if required. For more information, see [Runtime Class](https://kubernetes.io/docs/concepts/containers/).
+
+        For example:
+          runtimeClassName: gvisor
+        +docs:property
     """
     [...str]: any
     commonLabels?: ValuesGlobalCommonLabels
@@ -1027,16 +1447,22 @@ schema ValuesGlobal:
     podSecurityPolicy?: ValuesGlobalPodSecurityPolicy
     priorityClassName?: str
     rbac?: ValuesGlobalRbac
+    runtimeClassName?: str
 
 schema ValuesGlobalCommonLabels:
     r"""
     Labels to apply to all resources.
-    Please note that this does not add labels to the resources created dynamically by the controllers.
-    For these resources, you have to add the labels in the template in the cert-manager custom resource:
-    For example, podTemplate/ ingressTemplate in ACMEChallengeSolverHTTP01Ingress
-    For more information, see the [cert-manager documentation](https://cert-manager.io/docs/reference/api-docs/#acme.cert-manager.io/v1.ACMEChallengeSolverHTTP01Ingress).
-    For example, secretTemplate in CertificateSpec
-    For more information, see the [cert-manager documentation](https://cert-manager.io/docs/reference/api-docs/#cert-manager.io/v1.CertificateSpec).
+    These labels are also applied to dynamically-created ACME HTTP01 solver resources
+    (pods, services, ingresses, or Gateway API HTTPRoutes).
+    The following ACME identity label keys are reserved and will be
+    silently ignored on dynamically-created resources: acme.cert-manager.io/http-domain,
+    acme.cert-manager.io/http-token, acme.cert-manager.io/http01-solver.
+    For per-Issuer-specific labels, use the HTTP01 ingress solver podTemplate and
+    ingressTemplate fields for pod/ingress resources, or the gatewayHTTPRoute
+    solver labels field for Gateway API HTTPRoute resources.
+    These override the chart's own labels but not podLabels, serviceLabels or
+    serviceAccount.labels, and cannot change the selector labels on the Pods
+    or on the Services the ServiceMonitor selects.
     """
     [...str]: any
 
@@ -1100,7 +1526,7 @@ schema ValuesGlobalRbac:
     Attributes
     ----------
     aggregateClusterRoles : bool, optional, default is True
-        Aggregate ClusterRoles to Kubernetes default user-facing roles. For more information, see [User-facing roles](https://kubernetes.io/docs/reference/access-authn-authz/rbac/#user-facing-roles)
+        Aggregate ClusterRoles to Kubernetes default user-facing roles. For more information, see [User-facing roles](https://kubernetes.io/docs/reference/access-authn-authz/rbac/#user-facing-roles).
     create : bool, optional, default is True
         Create required ClusterRoles and ClusterRoleBindings for cert-manager.
     """
@@ -1124,11 +1550,13 @@ schema ValuesImage:
         Full repository override (takes precedence over `imageRegistry`, `imageNamespace`, and `image.name`).
         Example: quay.io/jetstack/cert-manager-controller
         +docs:property
+    tag : str, optional, default is "v0.2.1"
     """
     [...str]: any
     name?: str
     pullPolicy?: str
     repository?: str
+    tag?: str
 
 schema ValuesIngressShim:
     r"""
@@ -1144,7 +1572,7 @@ schema ValuesLivenessProbe:
     restarts the controller in case of a skew between the system clock and the monotonic clock.
     LivenessProbe durations and thresholds are based on those used for the Kubernetes
     controller-manager. For more information see the following on the
-    [Kubernetes GitHub repository](https://github.com/kubernetes/kubernetes/blob/806b30170c61a38fedd54cc9ede4cd6275a1ad3b/cmd/kubeadm/app/util/staticpod/utils.go#L241-L245)
+    [Kubernetes GitHub repository](https://github.com/kubernetes/kubernetes/blob/806b30170c61a38fedd54cc9ede4cd6275a1ad3b/cmd/kubeadm/app/util/staticpod/utils.go#L241-L245).
     +docs:property
 
     Attributes
@@ -1169,7 +1597,7 @@ schema ValuesNetworkPolicy:
     Enables default network policies for cert-manager.
     This provides a way for you to restrict network traffic
     between cert-manager components and other pods.
-    For more information, see [Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/)
+    For more information, see [Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/).
     NOTE: an incorrect networkPolicy will cause traffic to be dropped
 
     Attributes
@@ -1279,6 +1707,13 @@ schema ValuesPodLabels:
     """
     [...str]: any
 
+schema ValuesPodSecurityContext:
+    r"""
+    Security Context to be set on the vault-issuer Pod. For more information,
+    see [Configure a Security Context for a Pod or Container](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/).
+    """
+    [...str]: any
+
 schema ValuesPrometheus:
     r"""
     +docs:section=Prometheus
@@ -1341,8 +1776,6 @@ schema ValuesPrometheusPodmonitor:
         The interval to scrape metrics.
     labels : ValuesPrometheusPodmonitorLabels, optional
         Additional labels to add to the PodMonitor.
-    path : str, optional, default is "/metrics"
-        The path to scrape for metrics.
     prometheusInstance : str, optional, default is "default"
         Specifies the `prometheus` label on the created PodMonitor. This is
         used when different Prometheus instances have label selectors matching
@@ -1357,7 +1790,6 @@ schema ValuesPrometheusPodmonitor:
     honorLabels?: bool
     interval?: str
     labels?: ValuesPrometheusPodmonitorLabels
-    path?: str
     prometheusInstance?: str
     scrapeTimeout?: str
 
@@ -1428,18 +1860,12 @@ schema ValuesPrometheusServicemonitor:
         The interval to scrape metrics.
     labels : ValuesPrometheusServicemonitorLabels, optional
         Additional labels to add to the ServiceMonitor.
-    path : str, optional, default is "/metrics"
-        The path to scrape for metrics.
     prometheusInstance : str, optional, default is "default"
         Specifies the `prometheus` label on the created ServiceMonitor. This is
         used when different Prometheus instances have label selectors matching
         different ServiceMonitors.
     scrapeTimeout : str, optional, default is "30s"
         The timeout before a metrics scrape fails.
-    targetPort : str, optional, default is "http-metrics"
-        The target port to set on the ServiceMonitor. This must match the port that the
-        cert-manager controller is listening on for metrics.
-        +docs:type=string,integer
     """
     [...str]: any
     annotations?: ValuesPrometheusServicemonitorAnnotations
@@ -1448,10 +1874,8 @@ schema ValuesPrometheusServicemonitor:
     honorLabels?: bool
     interval?: str
     labels?: ValuesPrometheusServicemonitorLabels
-    path?: str
     prometheusInstance?: str
     scrapeTimeout?: str
-    targetPort?: str
 
 schema ValuesPrometheusServicemonitorAnnotations:
     r"""
@@ -1533,14 +1957,25 @@ schema ValuesServiceAccount:
 
     Attributes
     ----------
+    annotations : ValuesServiceAccountAnnotations, optional
+        Annotations to add to the ServiceAccount, for example to bind a cloud
+        identity to it.
     automountServiceAccountToken : bool, optional, default is True
         Automount API credentials for a Service Account.
     create : bool, optional, default is True
         Specifies whether a service account should be created.
     """
     [...str]: any
+    annotations?: ValuesServiceAccountAnnotations
     automountServiceAccountToken?: bool
     create?: bool
+
+schema ValuesServiceAccountAnnotations:
+    r"""
+    Annotations to add to the ServiceAccount, for example to bind a cloud
+    identity to it.
+    """
+    [...str]: any
 
 schema ValuesStartupapicheck:
     r"""
@@ -1556,7 +1991,7 @@ schema ValuesStartupapicheck:
     Attributes
     ----------
     affinity : ValuesStartupapicheckAffinity, optional
-        A Kubernetes Affinity, if required. For more information, see [Affinity v1 core](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.27/#affinity-v1-core).
+        A Kubernetes Affinity, if required. For more information, see [Affinity](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#affinity-and-anti-affinity).
         For example:
           affinity:
             nodeAffinity:
@@ -1609,7 +2044,7 @@ schema ValuesStartupapicheck:
         Optional additional labels to add to the startupapicheck Pods.
     rbac : ValuesStartupapicheckRbac, optional
     resources : ValuesStartupapicheckResources, optional
-        Resources to provide to the cert-manager controller pod.
+        Resources to provide to the cert-manager startupapicheck pod.
 
         For example:
          requests:
@@ -1617,6 +2052,12 @@ schema ValuesStartupapicheck:
            memory: 32Mi
 
         For more information, see [Resource Management for Pods and Containers](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/).
+    runtimeClassName : str, optional, default is ""
+        A Kubernetes Runtime Class to apply to ACME HTTP01 solver pods, if required. For more information, see [Runtime Class](https://kubernetes.io/docs/concepts/containers/).
+
+        For example:
+          runtimeClassName: gvisor
+        +docs:property
     securityContext : ValuesStartupapicheckSecurityContext, optional
         Pod Security Context to be set on the startupapicheck component Pod.
         For more information, see [Configure a Security Context for a Pod or Container](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/).
@@ -1628,7 +2069,7 @@ schema ValuesStartupapicheck:
     timeout : str, optional, default is "1m"
         Timeout for 'kubectl check api' command.
     tolerations : [any], optional
-        A list of Kubernetes Tolerations, if required. For more information, see [Toleration v1 core](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.27/#toleration-v1-core).
+        A list of Kubernetes Tolerations, if required. For more information, see [Tolerations](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/).
 
         For example:
           tolerations:
@@ -1655,6 +2096,7 @@ schema ValuesStartupapicheck:
     podLabels?: ValuesStartupapicheckPodLabels
     rbac?: ValuesStartupapicheckRbac
     resources?: ValuesStartupapicheckResources
+    runtimeClassName?: str
     securityContext?: ValuesStartupapicheckSecurityContext
     serviceAccount?: ValuesStartupapicheckServiceAccount
     timeout?: str
@@ -1664,7 +2106,7 @@ schema ValuesStartupapicheck:
 
 schema ValuesStartupapicheckAffinity:
     r"""
-    A Kubernetes Affinity, if required. For more information, see [Affinity v1 core](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.27/#affinity-v1-core).
+    A Kubernetes Affinity, if required. For more information, see [Affinity](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#affinity-and-anti-affinity).
     For example:
       affinity:
         nodeAffinity:
@@ -1796,7 +2238,7 @@ schema ValuesStartupapicheckRbacAnnotations:
 
 schema ValuesStartupapicheckResources:
     r"""
-    Resources to provide to the cert-manager controller pod.
+    Resources to provide to the cert-manager startupapicheck pod.
 
     For example:
      requests:
@@ -1885,6 +2327,27 @@ schema ValuesStrategy:
     """
     [...str]: any
 
+schema ValuesVaultIssuer:
+    r"""
+    Values passed through to the vault-issuer sub-chart when
+    `externalIssuers.vault` is true. For the available options, see
+    https://github.com/cert-manager/vault-issuer/blob/main/deploy/charts/vault-issuer/README.md
+
+    `vault-issuer.app.issuer.clusterResourceNamespace` must equal the namespace
+    cert-manager reads ClusterIssuer Secrets from: `clusterResourceNamespace` if
+    set, otherwise the release namespace. The sub-chart defaults it to
+    `cert-manager`, so set it explicitly when installing anywhere else. The chart
+    refuses to render if the two disagree.
+
+    For example:
+     vault-issuer:
+       app:
+         logLevel: 2
+         issuer:
+           clusterResourceNamespace: my-cert-manager-namespace
+    """
+    [...str]: any
+
 schema ValuesWebhook:
     r"""
     +docs:section=Webhook
@@ -1892,7 +2355,7 @@ schema ValuesWebhook:
     Attributes
     ----------
     affinity : ValuesWebhookAffinity, optional
-        A Kubernetes Affinity, if required. For more information, see [Affinity v1 core](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.27/#affinity-v1-core).
+        A Kubernetes Affinity, if required. For more information, see [Affinity](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#affinity-and-anti-affinity).
 
         For example:
           affinity:
@@ -1936,6 +2399,13 @@ schema ValuesWebhook:
              secretName: "cert-manager-metrics-ca"
              dnsNames:
              - cert-manager-metrics
+         # Configure PEM size limits for certificate validation
+         # Useful for certificates with many DNS names (e.g., Istio gateways with 100+ DNS names)
+         pemSizeLimitsConfig:
+           maxCertificateSize: 36500     # Maximum size in bytes for individual certificates (default: 36500)
+           maxPrivateKeySize: 13000      # Maximum size in bytes for private keys (default: 13000)
+           maxChainLength: 95000         # Maximum size in bytes for certificate chains (default: 95000)
+           maxBundleSize: 330000         # Maximum size in bytes for certificate bundles (default: 330000)
     containerSecurityContext : ValuesWebhookContainerSecurityContext, optional
         Container Security Context to be set on the webhook component container.
         For more information, see [Configure a Security Context for a Pod or Container](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/).
@@ -1980,7 +2450,7 @@ schema ValuesWebhook:
         Enables default network policies for webhooks.
         This provides a way for you to restrict network traffic
         between cert-manager components and other pods.
-        For more information, see [Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/)
+        For more information, see [Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/).
         NOTE: an incorrect networkPolicy will cause traffic to be dropped
     nodeSelector : ValuesWebhookNodeSelector, optional
         The nodeSelector on Pods tells Kubernetes to schedule Pods on the nodes with
@@ -2014,6 +2484,12 @@ schema ValuesWebhook:
            memory: 32Mi
 
         For more information, see [Resource Management for Pods and Containers](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/).
+    runtimeClassName : str, optional, default is ""
+        A Kubernetes Runtime Class to apply to ACME HTTP01 solver pods, if required. For more information, see [Runtime Class](https://kubernetes.io/docs/concepts/containers/).
+
+        For example:
+          runtimeClassName: gvisor
+        +docs:property
     securePort : int, optional, default is 10250
         The port that the webhook listens on for requests.
         In GKE private clusters, by default Kubernetes apiservers are allowed to
@@ -2037,7 +2513,7 @@ schema ValuesWebhook:
         reach internal services.
     strategy : ValuesWebhookStrategy, optional
         The update strategy for the cert-manager webhook deployment.
-        For more information, see the [Kubernetes documentation](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#strategy)
+        For more information, see the [Kubernetes documentation](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#strategy).
 
         For example:
          strategy:
@@ -2061,7 +2537,7 @@ schema ValuesWebhook:
         By setting this timeout to its maximum value the underlying timeout error
         message has more chance of being returned to the end user.
     tolerations : [any], optional
-        A list of Kubernetes Tolerations, if required. For more information, see [Toleration v1 core](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.27/#toleration-v1-core).
+        A list of Kubernetes Tolerations, if required. For more information, see [Tolerations](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/).
 
         For example:
           tolerations:
@@ -2070,7 +2546,7 @@ schema ValuesWebhook:
             value: master
             effect: NoSchedule
     topologySpreadConstraints : [any], optional
-        A list of Kubernetes TopologySpreadConstraints, if required. For more information, see [Topology spread constraint v1 core](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.27/#topologyspreadconstraint-v1-core).
+        A list of Kubernetes TopologySpreadConstraints, if required. For more information, see [Topology Spread Constraints](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/).
 
         For example:
           topologySpreadConstraints:
@@ -2115,6 +2591,7 @@ schema ValuesWebhook:
     readinessProbe?: ValuesWebhookReadinessProbe
     replicaCount?: int
     resources?: ValuesWebhookResources
+    runtimeClassName?: str
     securePort?: int
     securityContext?: ValuesWebhookSecurityContext
     serviceAccount?: ValuesWebhookServiceAccount
@@ -2133,7 +2610,7 @@ schema ValuesWebhook:
 
 schema ValuesWebhookAffinity:
     r"""
-    A Kubernetes Affinity, if required. For more information, see [Affinity v1 core](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.27/#affinity-v1-core).
+    A Kubernetes Affinity, if required. For more information, see [Affinity](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#affinity-and-anti-affinity).
 
     For example:
       affinity:
@@ -2176,6 +2653,13 @@ schema ValuesWebhookConfig:
          secretName: "cert-manager-metrics-ca"
          dnsNames:
          - cert-manager-metrics
+     # Configure PEM size limits for certificate validation
+     # Useful for certificates with many DNS names (e.g., Istio gateways with 100+ DNS names)
+     pemSizeLimitsConfig:
+       maxCertificateSize: 36500     # Maximum size in bytes for individual certificates (default: 36500)
+       maxPrivateKeySize: 13000      # Maximum size in bytes for private keys (default: 13000)
+       maxChainLength: 95000         # Maximum size in bytes for certificate chains (default: 95000)
+       maxBundleSize: 330000         # Maximum size in bytes for certificate bundles (default: 330000)
     """
     [...str]: any
 
@@ -2274,7 +2758,7 @@ schema ValuesWebhookNetworkPolicy:
     Enables default network policies for webhooks.
     This provides a way for you to restrict network traffic
     between cert-manager components and other pods.
-    For more information, see [Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/)
+    For more information, see [Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/).
     NOTE: an incorrect networkPolicy will cause traffic to be dropped
 
     Attributes
@@ -2469,7 +2953,7 @@ schema ValuesWebhookServiceLabels:
 schema ValuesWebhookStrategy:
     r"""
     The update strategy for the cert-manager webhook deployment.
-    For more information, see the [Kubernetes documentation](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#strategy)
+    For more information, see the [Kubernetes documentation](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#strategy).
 
     For example:
      strategy:
