@@ -3,13 +3,13 @@ locals {
     always_use_https         = "on"
     automatic_https_rewrites = "on"
     browser_check            = "on"
-    early_hints              = "off"
+    early_hints              = "on"
     hotlink_protection       = "on"
-    http3                    = "off"
+    http3                    = "on"
     min_tls_version          = "1.2"
-    polish                   = "off"
+    polish                   = "lossless"
     security_level           = "medium"
-    webp                     = "off"
+    webp                     = "on"
 
     # GitHub Pages does not serve a valid certificate for jacobcolvin.com, so
     # "strict" makes the site fail with error 526.
