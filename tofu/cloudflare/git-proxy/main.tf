@@ -16,6 +16,17 @@ resource "cloudflare_workers_script" "git_proxy" {
   content_file   = "${path.module}/worker.js"
   content_sha256 = filesha256("${path.module}/worker.js")
   main_module    = "worker.js"
+
+  # Keep in sync with wrangler.toml, which sets the date for local development.
+  compatibility_date = "2024-01-01"
+
+  observability = {
+    enabled = true
+    logs = {
+      enabled         = true
+      invocation_logs = true
+    }
+  }
 }
 
 # Bind custom domains to the worker
