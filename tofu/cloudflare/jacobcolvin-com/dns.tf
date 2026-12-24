@@ -66,8 +66,23 @@ resource "cloudflare_dns_record" "spf" {
   proxied = false
 }
 
-# Mail that Google sends has no DKIM signature for the domain until a
-# google._domainkey record exists. Keep the policy at none until then, because
+locals {
+  # The public key from the Google Admin console, under Apps > Google Workspace
+  # > Gmail > Authenticate email.
+  google_dkim = "v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAiLHZUa1x3uKFfEv+Vp69gd1GkWosXQczs/HvZh5ONBmKFiiemSQwwbTCNVy65W69WzsqcDSH8uP+V15GRE97lWuxRkYby/1fQo8OgxxU663lL1uxa75JuHpcBkef/yQHUdlF0mqtvsn8FYMNe9i5391GFeZ6ID++hGuPZdEYN+1vk5vMTWvGfZZluzC0kLZoAoAv/769p5+eTGWNUmKu5VI1q2QseQxnk652rG8z51tETJKXWPbFX1F2L3uu+zkmLBEdijKOQdFFfgROmKCDdZ5k+3cUPxkPHA+4rvWMN9EE65nu23JOSRfnrqqhfqqTpVnIqzev2S1ffMRy+lwIXwIDAQAB"
+}
+
+resource "cloudflare_dns_record" "google_dkim" {
+  zone_id = local.zone_id
+  name    = "google._domainkey.jacobcolvin.com"
+  type    = "TXT"
+  # One string of a TXT record holds at most 255 characters.
+  content = join(" ", [for s in regexall(".{1,255}", local.google_dkim) : "\"${s}\""])
+  ttl     = 1
+  proxied = false
+}
+
+# Keep the policy at none until Google signs mail with the DKIM key, because
 # forwarded mail fails SPF.
 resource "cloudflare_dns_record" "dmarc" {
   zone_id = local.zone_id
