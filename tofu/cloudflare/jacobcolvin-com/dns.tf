@@ -54,3 +54,26 @@ resource "cloudflare_dns_record" "mx" {
   ttl      = 1
   proxied  = false
 }
+
+# Google is the only service that sends mail for the domain. The apex can hold
+# only one SPF record, so add the include of another sender to this one.
+resource "cloudflare_dns_record" "spf" {
+  zone_id = local.zone_id
+  name    = "jacobcolvin.com"
+  type    = "TXT"
+  content = "\"v=spf1 include:_spf.google.com ~all\""
+  ttl     = 1
+  proxied = false
+}
+
+# Mail that Google sends has no DKIM signature for the domain until a
+# google._domainkey record exists. Keep the policy at none until then, because
+# forwarded mail fails SPF.
+resource "cloudflare_dns_record" "dmarc" {
+  zone_id = local.zone_id
+  name    = "_dmarc.jacobcolvin.com"
+  type    = "TXT"
+  content = "\"v=DMARC1; p=none\""
+  ttl     = 1
+  proxied = false
+}
