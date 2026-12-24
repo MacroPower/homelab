@@ -28,3 +28,25 @@ resource "cloudflare_ruleset" "config" {
     },
   ]
 }
+
+# The git-proxy hosts are out of scope, because a false positive there breaks
+# go get, git, and OCI clients.
+resource "cloudflare_ruleset" "waf_managed" {
+  zone_id = local.zone_id
+  name    = "default"
+  kind    = "zone"
+  phase   = "http_request_firewall_managed"
+
+  rules = [
+    {
+      ref         = "cloudflare_managed_ruleset"
+      description = "Cloudflare Managed Ruleset"
+      expression  = "(http.host in {\"jacobcolvin.com\" \"www.jacobcolvin.com\"})"
+      action      = "execute"
+      enabled     = true
+      action_parameters = {
+        id = "efb7b8c949ac4650a09736fc376e9aee"
+      }
+    },
+  ]
+}
