@@ -1,15 +1,15 @@
 locals {
   zone_settings = {
     always_use_https         = "on"
-    automatic_https_rewrites = "off"
+    automatic_https_rewrites = "on"
     browser_check            = "on"
-    early_hints              = "off"
+    early_hints              = "on"
     hotlink_protection       = "on"
-    http3                    = "off"
-    min_tls_version          = "1.0"
-    polish                   = "off"
+    http3                    = "on"
+    min_tls_version          = "1.2"
+    polish                   = "lossless"
     security_level           = "medium"
-    webp                     = "off"
+    webp                     = "on"
 
     # GitHub Pages does not serve a valid certificate for jacobcolvin.com, so
     # "strict" makes the site fail with error 526.
@@ -30,11 +30,11 @@ resource "cloudflare_zone_setting" "security_header" {
   setting_id = "security_header"
   value = {
     strict_transport_security = {
-      enabled            = false
-      max_age            = 0
+      enabled            = true
+      max_age            = 15552000 # 180 days
       include_subdomains = false
       preload            = false
-      nosniff            = false
+      nosniff            = true
     }
   }
 }
