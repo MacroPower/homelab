@@ -82,13 +82,15 @@ resource "cloudflare_dns_record" "google_dkim" {
   proxied = false
 }
 
-# Keep the policy at none until Google signs mail with the DKIM key, because
-# forwarded mail fails SPF.
+# Cloudflare DMARC Management reads the reports sent to the rua address. The
+# rua_prefix field of the zone's email/auth/dmarc-reports API endpoint gives
+# the part before the @. Keep the policy at none until the reports show that
+# every legitimate sender passes.
 resource "cloudflare_dns_record" "dmarc" {
   zone_id = local.zone_id
   name    = "_dmarc.jacobcolvin.com"
   type    = "TXT"
-  content = "\"v=DMARC1; p=none\""
+  content = "\"v=DMARC1; p=none; rua=mailto:0f9f7c3ead5040c398b4ab304c2b7e8a@dmarc-reports.cloudflare.net\""
   ttl     = 1
   proxied = false
 }
