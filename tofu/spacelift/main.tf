@@ -34,6 +34,28 @@ resource "spacelift_environment_variable" "git_proxy_doppler_token" {
   write_only = true
 }
 
+# Zone stack for jacobcolvin.com
+resource "spacelift_stack" "jacobcolvin_com" {
+  name        = "jacobcolvin-com"
+  description = "Cloudflare zone configuration for jacobcolvin.com"
+
+  space_id                = spacelift_space.cloudflare.id
+  project_root            = "tofu/cloudflare/jacobcolvin-com"
+  repository              = "homelab"
+  branch                  = "main"
+  autodeploy              = false
+  manage_state            = true
+  terraform_workflow_tool = "OPEN_TOFU"
+}
+
+# Inject scoped Doppler token for the jacobcolvin.com zone stack
+resource "spacelift_environment_variable" "jacobcolvin_com_doppler_token" {
+  stack_id   = spacelift_stack.jacobcolvin_com.id
+  name       = "TF_VAR_doppler_token"
+  value      = data.doppler_secrets.spacelift.map.DOPPLER_TOKEN_CLOUDFLARE_JACOBCOLVIN_COM_ZONE
+  write_only = true
+}
+
 # Auth space for Auth0-related stacks
 resource "spacelift_space" "auth" {
   name             = "auth"
