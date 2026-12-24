@@ -54,3 +54,41 @@ resource "cloudflare_dns_record" "mx" {
   ttl      = 1
   proxied  = false
 }
+
+# Google is the only service that sends mail for the domain. The apex can hold
+# only one SPF record, so add the include of another sender to this one.
+resource "cloudflare_dns_record" "spf" {
+  zone_id = local.zone_id
+  name    = "jacobcolvin.com"
+  type    = "TXT"
+  content = "\"v=spf1 include:_spf.google.com ~all\""
+  ttl     = 1
+  proxied = false
+}
+
+locals {
+  # The public key from the Google Admin console, under Apps > Google Workspace
+  # > Gmail > Authenticate email.
+  google_dkim = "v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAiLHZUa1x3uKFfEv+Vp69gd1GkWosXQczs/HvZh5ONBmKFiiemSQwwbTCNVy65W69WzsqcDSH8uP+V15GRE97lWuxRkYby/1fQo8OgxxU663lL1uxa75JuHpcBkef/yQHUdlF0mqtvsn8FYMNe9i5391GFeZ6ID++hGuPZdEYN+1vk5vMTWvGfZZluzC0kLZoAoAv/769p5+eTGWNUmKu5VI1q2QseQxnk652rG8z51tETJKXWPbFX1F2L3uu+zkmLBEdijKOQdFFfgROmKCDdZ5k+3cUPxkPHA+4rvWMN9EE65nu23JOSRfnrqqhfqqTpVnIqzev2S1ffMRy+lwIXwIDAQAB"
+}
+
+resource "cloudflare_dns_record" "google_dkim" {
+  zone_id = local.zone_id
+  name    = "google._domainkey.jacobcolvin.com"
+  type    = "TXT"
+  # One string of a TXT record holds at most 255 characters.
+  content = join(" ", [for s in regexall(".{1,255}", local.google_dkim) : "\"${s}\""])
+  ttl     = 1
+  proxied = false
+}
+
+# Keep the policy at none until Google signs mail with the DKIM key, because
+# forwarded mail fails SPF.
+resource "cloudflare_dns_record" "dmarc" {
+  zone_id = local.zone_id
+  name    = "_dmarc.jacobcolvin.com"
+  type    = "TXT"
+  content = "\"v=DMARC1; p=none\""
+  ttl     = 1
+  proxied = false
+}
