@@ -19,6 +19,14 @@ resource "cloudflare_workers_script" "git_proxy" {
 
   # Keep in sync with wrangler.toml, which sets the date for local development.
   compatibility_date = "2024-01-01"
+
+  observability = {
+    enabled = true
+    logs = {
+      enabled         = true
+      invocation_logs = true
+    }
+  }
 }
 
 # Bind custom domains to the worker
