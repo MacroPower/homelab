@@ -34,6 +34,13 @@
           "required": [],
           "title": "image",
           "type": "object"
+        },
+        "runtimeClassName": {
+          "default": "",
+          "description": "A Kubernetes Runtime Class to apply to ACME HTTP01 solver pods, if required. For more information, see [Runtime Class](https://kubernetes.io/docs/concepts/containers/).\n\nFor example:\n  runtimeClassName: gvisor\n+docs:property",
+          "required": [],
+          "title": "runtimeClassName",
+          "type": "string"
         }
       },
       "required": [],
@@ -42,9 +49,305 @@
     },
     "affinity": {
       "additionalProperties": true,
-      "description": "A Kubernetes Affinity, if required. For more information, see [Affinity v1 core](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.27/#affinity-v1-core).\n\nFor example:\n  affinity:\n    nodeAffinity:\n     requiredDuringSchedulingIgnoredDuringExecution:\n       nodeSelectorTerms:\n       - matchExpressions:\n         - key: foo.bar.com/role\n           operator: In\n           values:\n           - master",
+      "description": "A Kubernetes Affinity, if required. For more information, see [Affinity](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#affinity-and-anti-affinity).\n\nFor example:\n  affinity:\n    nodeAffinity:\n     requiredDuringSchedulingIgnoredDuringExecution:\n       nodeSelectorTerms:\n       - matchExpressions:\n         - key: foo.bar.com/role\n           operator: In\n           values:\n           - master",
       "required": [],
       "title": "affinity",
+      "type": "object"
+    },
+    "app": {
+      "additionalProperties": true,
+      "properties": {
+        "extraArgs": {
+          "description": "Extra command line arguments passed to vault-issuer.",
+          "items": {
+            "required": []
+          },
+          "required": [],
+          "title": "extraArgs",
+          "type": "array"
+        },
+        "issuer": {
+          "additionalProperties": true,
+          "properties": {
+            "ambientCredentials": {
+              "default": false,
+              "description": "Allow namespaced Issuers to authenticate with credentials drawn from the\ncontroller's environment, such as instance metadata or IRSA, rather than\nfrom the Issuer's spec.\n\nThis is off by default: anyone who can create an Issuer in any namespace\ncould otherwise borrow the controller's cloud identity.",
+              "required": [],
+              "title": "ambientCredentials",
+              "type": "boolean"
+            },
+            "clusterAmbientCredentials": {
+              "default": true,
+              "description": "Allow ClusterIssuers to authenticate with credentials drawn from the\ncontroller's environment. ClusterIssuers are cluster-scoped and\ntherefore managed by cluster administrators, so this is on by default.",
+              "required": [],
+              "title": "clusterAmbientCredentials",
+              "type": "boolean"
+            },
+            "clusterResourceNamespace": {
+              "default": "cert-manager",
+              "description": "The namespace Secrets referenced by a ClusterIssuer are read from.\n\nNamespaced Issuers always read their Secrets from their own namespace;\nthis setting only applies to cluster-scoped Issuers, which have no\nnamespace of their own.\n\nThis must equal the `clusterResourceNamespace` of the cert-manager\ninstallation vault-issuer is replacing (cert-manager defaults it to its\nown namespace), otherwise existing ClusterIssuers cannot find their\nSecrets and go NotReady.",
+              "required": [],
+              "title": "clusterResourceNamespace",
+              "type": "string"
+            },
+            "maxRetryDuration": {
+              "default": "2m",
+              "description": "How long a CertificateRequest is retried after a transient signing\nerror, measured from when the request was created. Once exceeded, the\nrequest fails and cert-manager creates a new one.",
+              "required": [],
+              "title": "maxRetryDuration",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "title": "issuer",
+          "type": "object"
+        },
+        "leaderElection": {
+          "additionalProperties": true,
+          "properties": {
+            "enabled": {
+              "default": true,
+              "description": "Whether to enable leader election for vault-issuer.",
+              "required": [],
+              "title": "enabled",
+              "type": "boolean"
+            },
+            "leaseDuration": {
+              "default": "15s",
+              "description": "The duration that non-leader candidates will wait to force acquire\nleadership.\nThe default should be sufficient in a healthy cluster but can be\nslightly increased to prevent vault-issuer from restart-looping when the\nAPI server is overloaded.",
+              "required": [],
+              "title": "leaseDuration",
+              "type": "string"
+            },
+            "renewDeadline": {
+              "default": "10s",
+              "description": "The interval between attempts by the acting leader to renew a leadership\nslot before it stops leading.\nThis MUST be less than or equal to the lease duration.\nThe default should be sufficient in a healthy cluster but can be\nslightly increased to prevent vault-issuer from restart-looping when the\nAPI server is overloaded.",
+              "required": [],
+              "title": "renewDeadline",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "title": "leaderElection",
+          "type": "object"
+        },
+        "logFormat": {
+          "default": "text",
+          "description": "The format of vault-issuer logging. Accepted values are text or json.",
+          "required": [],
+          "title": "logFormat",
+          "type": "string"
+        },
+        "logLevel": {
+          "default": 1,
+          "description": "The verbosity of vault-issuer logging. This takes a value from 1-5, with\nthe higher value being more verbose.",
+          "required": [],
+          "title": "logLevel",
+          "type": "integer"
+        },
+        "metrics": {
+          "additionalProperties": true,
+          "description": "+docs:section=Metrics",
+          "properties": {
+            "port": {
+              "default": 9402,
+              "description": "The port for exposing Prometheus metrics on 0.0.0.0 on path '/metrics'.",
+              "required": [],
+              "title": "port",
+              "type": "integer"
+            },
+            "service": {
+              "additionalProperties": true,
+              "description": "The service to expose metrics endpoint.",
+              "properties": {
+                "enabled": {
+                  "default": true,
+                  "description": "Create a Service resource to expose the metrics endpoint.",
+                  "required": [],
+                  "title": "enabled",
+                  "type": "boolean"
+                },
+                "ipFamilies": {
+                  "description": "Sets the families that should be supported and the order in which they\nshould be applied to ClusterIP as well. Can be IPv4 and/or IPv6.",
+                  "items": {
+                    "required": []
+                  },
+                  "required": [],
+                  "title": "ipFamilies",
+                  "type": "array"
+                },
+                "ipFamilyPolicy": {
+                  "default": "",
+                  "description": "Set the ip family policy to configure dual-stack see [Configure dual-stack](https://kubernetes.io/docs/concepts/services-networking/dual-stack/#services)",
+                  "required": [],
+                  "title": "ipFamilyPolicy",
+                  "type": "string"
+                },
+                "servicemonitor": {
+                  "additionalProperties": true,
+                  "description": "The ServiceMonitor resource for this Service.",
+                  "properties": {
+                    "enabled": {
+                      "default": false,
+                      "description": "Create a Prometheus ServiceMonitor for vault-issuer.",
+                      "required": [],
+                      "title": "enabled",
+                      "type": "boolean"
+                    },
+                    "endpointAdditionalProperties": {
+                      "additionalProperties": true,
+                      "description": "EndpointAdditionalProperties allows setting additional properties on\nthe endpoint such as relabelings, metricRelabelings etc.\n\nFor example:\n endpointAdditionalProperties:\n  relabelings:\n  - action: replace\n    sourceLabels:\n    - __meta_kubernetes_pod_node_name\n    targetLabel: instance\n\n+docs:property",
+                      "required": [],
+                      "title": "endpointAdditionalProperties",
+                      "type": "object"
+                    },
+                    "interval": {
+                      "default": "10s",
+                      "description": "The interval to scrape the metrics.",
+                      "required": [],
+                      "title": "interval",
+                      "type": "string"
+                    },
+                    "labels": {
+                      "additionalProperties": true,
+                      "description": "Additional labels to add to the ServiceMonitor.",
+                      "required": [],
+                      "title": "labels",
+                      "type": "object"
+                    },
+                    "prometheusInstance": {
+                      "default": "default",
+                      "description": "Sets the value of the \"prometheus\" label on the ServiceMonitor.\nThis is used so that separate Prometheus instances can select\ndifferent ServiceMonitors using labels.",
+                      "required": [],
+                      "title": "prometheusInstance",
+                      "type": "string"
+                    },
+                    "scrapeTimeout": {
+                      "default": "5s",
+                      "description": "The timeout for a metrics scrape.",
+                      "required": [],
+                      "title": "scrapeTimeout",
+                      "type": "string"
+                    }
+                  },
+                  "required": [],
+                  "title": "servicemonitor",
+                  "type": "object"
+                },
+                "type": {
+                  "default": "ClusterIP",
+                  "description": "The Service type to expose metrics.",
+                  "required": [],
+                  "title": "type",
+                  "type": "string"
+                }
+              },
+              "required": [],
+              "title": "service",
+              "type": "object"
+            }
+          },
+          "required": [],
+          "title": "metrics",
+          "type": "object"
+        },
+        "podAnnotations": {
+          "additionalProperties": true,
+          "description": "Pod annotations to add to vault-issuer pods.",
+          "required": [],
+          "title": "podAnnotations",
+          "type": "object"
+        },
+        "podLabels": {
+          "additionalProperties": true,
+          "description": "Pod labels to add to vault-issuer pods.",
+          "required": [],
+          "title": "podLabels",
+          "type": "object"
+        },
+        "readinessProbe": {
+          "additionalProperties": true,
+          "properties": {
+            "path": {
+              "default": "/readyz",
+              "description": "The path on which to expose the vault-issuer HTTP readiness probe using\nthe default network interface.",
+              "required": [],
+              "title": "path",
+              "type": "string"
+            },
+            "port": {
+              "default": 6060,
+              "description": "The container port on which to expose the vault-issuer HTTP readiness\nprobe using the default network interface.",
+              "required": [],
+              "title": "port",
+              "type": "integer"
+            }
+          },
+          "required": [],
+          "title": "readinessProbe",
+          "type": "object"
+        },
+        "securityContext": {
+          "additionalProperties": true,
+          "description": "Security Context to be set on the vault-issuer app container. For more\ninformation, see [Configure a Security Context for a Pod or Container](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/).\n+docs:property",
+          "properties": {
+            "allowPrivilegeEscalation": {
+              "default": false,
+              "required": [],
+              "title": "allowPrivilegeEscalation",
+              "type": "boolean"
+            },
+            "capabilities": {
+              "additionalProperties": true,
+              "properties": {
+                "drop": {
+                  "items": {
+                    "required": [],
+                    "type": "string"
+                  },
+                  "required": [],
+                  "title": "drop",
+                  "type": "array"
+                }
+              },
+              "required": [],
+              "title": "capabilities",
+              "type": "object"
+            },
+            "readOnlyRootFilesystem": {
+              "default": true,
+              "required": [],
+              "title": "readOnlyRootFilesystem",
+              "type": "boolean"
+            },
+            "runAsNonRoot": {
+              "default": true,
+              "required": [],
+              "title": "runAsNonRoot",
+              "type": "boolean"
+            },
+            "seccompProfile": {
+              "additionalProperties": true,
+              "properties": {
+                "type": {
+                  "default": "RuntimeDefault",
+                  "required": [],
+                  "title": "type",
+                  "type": "string"
+                }
+              },
+              "required": [],
+              "title": "seccompProfile",
+              "type": "object"
+            }
+          },
+          "required": [],
+          "title": "securityContext",
+          "type": "object"
+        }
+      },
+      "required": [],
+      "title": "app",
       "type": "object"
     },
     "approveSignerNames": {
@@ -57,13 +360,20 @@
       "title": "approveSignerNames",
       "type": "array"
     },
+    "automountServiceAccountToken": {
+      "default": true,
+      "description": "Automounting API credentials for the vault-issuer pod.\nRequired: the controller talks to the Kubernetes API.\n+docs:property",
+      "required": [],
+      "title": "automountServiceAccountToken",
+      "type": "boolean"
+    },
     "cainjector": {
       "additionalProperties": true,
       "description": "+docs:section=CA Injector",
       "properties": {
         "affinity": {
           "additionalProperties": true,
-          "description": "A Kubernetes Affinity, if required. For more information, see [Affinity v1 core](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.27/#affinity-v1-core).\n\nFor example:\n  affinity:\n    nodeAffinity:\n     requiredDuringSchedulingIgnoredDuringExecution:\n       nodeSelectorTerms:\n       - matchExpressions:\n         - key: foo.bar.com/role\n           operator: In\n           values:\n           - master",
+          "description": "A Kubernetes Affinity, if required. For more information, see [Affinity](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#affinity-and-anti-affinity).\n\nFor example:\n  affinity:\n    nodeAffinity:\n     requiredDuringSchedulingIgnoredDuringExecution:\n       nodeSelectorTerms:\n       - matchExpressions:\n         - key: foo.bar.com/role\n           operator: In\n           values:\n           - master",
           "required": [],
           "title": "affinity",
           "type": "object"
@@ -183,7 +493,7 @@
         },
         "networkPolicy": {
           "additionalProperties": true,
-          "description": "Enables default network policies for cainjector.\nThis provides a way for you to restrict network traffic\nbetween cert-manager components and other pods.\nFor more information, see [Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/)\nNOTE: an incorrect networkPolicy will cause traffic to be dropped",
+          "description": "Enables default network policies for cainjector.\nThis provides a way for you to restrict network traffic\nbetween cert-manager components and other pods.\nFor more information, see [Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/).\nNOTE: an incorrect networkPolicy will cause traffic to be dropped",
           "properties": {
             "egress": {
               "description": "Egress rule for the cainjector network policy. By default, it allows all\noutbound traffic to ports 80 and 443, as well as DNS ports.\n+docs:property",
@@ -322,6 +632,13 @@
           "title": "resources",
           "type": "object"
         },
+        "runtimeClassName": {
+          "default": "",
+          "description": "A Kubernetes Runtime Class to apply to ACME HTTP01 solver pods, if required. For more information, see [Runtime Class](https://kubernetes.io/docs/concepts/containers/).\n\nFor example:\n  runtimeClassName: gvisor\n+docs:property",
+          "required": [],
+          "title": "runtimeClassName",
+          "type": "string"
+        },
         "securityContext": {
           "additionalProperties": true,
           "description": "Pod Security Context to be set on the cainjector component Pod\nFor more information, see [Configure a Security Context for a Pod or Container](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/).\n+docs:property",
@@ -388,7 +705,7 @@
           "type": "object"
         },
         "tolerations": {
-          "description": "A list of Kubernetes Tolerations, if required. For more information, see [Toleration v1 core](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.27/#toleration-v1-core).\n\nFor example:\n  tolerations:\n  - key: foo.bar.com/role\n    operator: Equal\n    value: master\n    effect: NoSchedule",
+          "description": "A list of Kubernetes Tolerations, if required. For more information, see [Tolerations](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/).\n\nFor example:\n  tolerations:\n  - key: foo.bar.com/role\n    operator: Equal\n    value: master\n    effect: NoSchedule",
           "items": {
             "required": []
           },
@@ -397,7 +714,7 @@
           "type": "array"
         },
         "topologySpreadConstraints": {
-          "description": "A list of Kubernetes TopologySpreadConstraints, if required. For more information, see [Topology spread constraint v1 core](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.27/#topologyspreadconstraint-v1-core).\n\nFor example:\n  topologySpreadConstraints:\n  - maxSkew: 2\n    topologyKey: topology.kubernetes.io/zone\n    whenUnsatisfiable: ScheduleAnyway\n    labelSelector:\n      matchLabels:\n        app.kubernetes.io/instance: cert-manager\n        app.kubernetes.io/component: controller",
+          "description": "A list of Kubernetes TopologySpreadConstraints, if required. For more information, see [Topology Spread Constraints](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/).\n\nFor example:\n  topologySpreadConstraints:\n  - maxSkew: 2\n    topologyKey: topology.kubernetes.io/zone\n    whenUnsatisfiable: ScheduleAnyway\n    labelSelector:\n      matchLabels:\n        app.kubernetes.io/instance: cert-manager\n        app.kubernetes.io/component: controller",
           "items": {
             "required": []
           },
@@ -435,9 +752,23 @@
       "title": "clusterResourceNamespace",
       "type": "string"
     },
+    "commonAnnotations": {
+      "additionalProperties": true,
+      "description": "Annotations to apply to all resources",
+      "required": [],
+      "title": "commonAnnotations",
+      "type": "object"
+    },
+    "commonLabels": {
+      "additionalProperties": true,
+      "description": "Labels to apply to all resources",
+      "required": [],
+      "title": "commonLabels",
+      "type": "object"
+    },
     "config": {
       "additionalProperties": true,
-      "description": "This property is used to configure options for the controller pod.\nThis allows setting options that would usually be provided using flags.\n\nIf `apiVersion` and `kind` are unspecified they default to the current latest\nversion (currently `controller.config.cert-manager.io/v1alpha1`). You can pin\nthe version by specifying the `apiVersion` yourself.\n\nFor example:\n config:\n   apiVersion: controller.config.cert-manager.io/v1alpha1\n   kind: ControllerConfiguration\n   logging:\n     verbosity: 2\n     format: text\n   leaderElectionConfig:\n     namespace: kube-system\n   kubernetesAPIQPS: 9000\n   kubernetesAPIBurst: 9000\n   numberOfConcurrentWorkers: 200\n   enableGatewayAPI: true\n   # Feature gates as of v1.20.0. Listed with their default values.\n   # See https://cert-manager.io/docs/cli/controller/\n   featureGates:\n     AllAlpha: false # ALPHA - default=false\n     AllBeta: false # BETA - default=false\n     ACMEHTTP01IngressPathTypeExact: true # BETA - default=true\n     ExperimentalCertificateSigningRequestControllers: false # ALPHA - default=false\n     ExperimentalGatewayAPISupport: true # BETA - default=true\n     LiteralCertificateSubject: true # BETA - default=true\n     NameConstraints: true # BETA - default=true\n     OtherNames: true # BETA - default=true\n     SecretsFilteredCaching: true # BETA - default=true\n     ServerSideApply: false # ALPHA - default=false\n     StableCertificateRequestName: true # BETA - default=true\n     UseCertificateRequestBasicConstraints: false # ALPHA - default=false\n   # Configure the metrics server for TLS\n   # See https://cert-manager.io/docs/devops-tips/prometheus-metrics/#tls\n   metricsTLSConfig:\n     dynamic:\n       secretNamespace: \"cert-manager\"\n       secretName: \"cert-manager-metrics-ca\"\n       dnsNames:\n       - cert-manager-metrics\n   # Configure PEM size limits for certificate validation\n   # Useful for certificates with many DNS names (e.g., Istio gateways with 100+ DNS names)\n   pemSizeLimitsConfig:\n     maxCertificateSize: 36500     # Maximum size in bytes for individual certificates (default: 36500)\n     maxPrivateKeySize: 13000      # Maximum size in bytes for private keys (default: 13000)\n     maxChainLength: 95000         # Maximum size in bytes for certificate chains (default: 95000)\n     maxBundleSize: 330000         # Maximum size in bytes for certificate bundles (default: 330000)",
+      "description": "This property is used to configure options for the controller pod.\nThis allows setting options that would usually be provided using flags.\n\nIf `apiVersion` and `kind` are unspecified they default to the current latest\nversion (currently `controller.config.cert-manager.io/v1alpha1`). You can pin\nthe version by specifying the `apiVersion` yourself.\n\nFor example:\n config:\n   apiVersion: controller.config.cert-manager.io/v1alpha1\n   kind: ControllerConfiguration\n   logging:\n     verbosity: 2\n     format: text\n   leaderElectionConfig:\n     namespace: kube-system\n   kubernetesAPIQPS: 9000\n   kubernetesAPIBurst: 9000\n   numberOfConcurrentWorkers: 200\n   gatewayAPI:\n     enabled: true\n   # Feature gates as of v1.21.0. Listed with their default values.\n   # See https://cert-manager.io/docs/cli/controller/\n   featureGates:\n     AllAlpha: false # ALPHA - default=false\n     AllBeta: false # BETA - default=false\n     ACMEHTTP01IngressPathTypeExact: true # BETA - default=true\n     ACMEUseARI: false # ALPHA - default=false\n     ExperimentalCertificateSigningRequestControllers: false # ALPHA - default=false\n     ExperimentalGatewayAPISupport: true # BETA - default=true\n     ListenerSets: false # ALPHA - default=false\n     LiteralCertificateSubject: true # BETA - default=true\n     NameConstraints: true # BETA - default=true\n     OtherNames: true # BETA - default=true\n     SecretsFilteredCaching: true # BETA - default=true\n     ServerSideApply: false # ALPHA - default=false\n     StableCertificateRequestName: true # BETA - default=true\n     UseCertificateRequestBasicConstraints: false # ALPHA - default=false\n   # Configure the metrics server for TLS\n   # See https://cert-manager.io/docs/devops-tips/prometheus-metrics/#tls\n   metricsTLSConfig:\n     dynamic:\n       secretNamespace: \"cert-manager\"\n       secretName: \"cert-manager-metrics-ca\"\n       dnsNames:\n       - cert-manager-metrics\n   # Configure PEM size limits for certificate validation\n   # Useful for certificates with many DNS names (e.g., Istio gateways with 100+ DNS names)\n   pemSizeLimitsConfig:\n     maxCertificateSize: 36500     # Maximum size in bytes for individual certificates (default: 36500)\n     maxPrivateKeySize: 13000      # Maximum size in bytes for private keys (default: 13000)\n     maxChainLength: 95000         # Maximum size in bytes for certificate chains (default: 95000)\n     maxBundleSize: 330000         # Maximum size in bytes for certificate bundles (default: 330000)\n   # Configure certificate request backoff durations\n   certificateRequestMinimumBackoffDuration: 1h\n   certificateRequestMaximumBackoffDuration: 32h",
       "required": [],
       "title": "config",
       "type": "object"
@@ -551,6 +882,22 @@
       "title": "enabled",
       "type": "boolean"
     },
+    "externalIssuers": {
+      "additionalProperties": true,
+      "description": "Install external (out-of-tree) issuers as Helm sub-charts in place of the\nequivalent in-tree issuers.\n\nEnabling an external issuer installs its sub-chart and disables the\ncorresponding in-tree controllers by passing\n`--controllers=-certificaterequests-issuer-\u003cname\u003e,-certificatesigningrequests-issuer-\u003cname\u003e`\nto the cert-manager controller. This composes with any `--controllers` flag\nin `extraArgs`.",
+      "properties": {
+        "vault": {
+          "default": false,
+          "description": "Install the external vault-issuer (https://github.com/cert-manager/vault-issuer)\nand disable the in-tree Vault issuer controllers.\n\nThis option is experimental. vault-issuer is not yet ready for production\nuse, and this option may change or be removed in a future release.",
+          "required": [],
+          "title": "vault",
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "title": "externalIssuers",
+      "type": "object"
+    },
     "extraArgs": {
       "description": "Additional command line flags to pass to cert-manager controller binary.\nTo see all available flags run `docker run quay.io/jetstack/cert-manager-controller:\u003cversion\u003e --help`.\n\nUse this flag to enable or disable arbitrary controllers. For example, to disable the CertificateRequests approver.\n\nFor example:\n extraArgs:\n   - --controllers=*,-certificaterequests-approver",
       "items": {
@@ -561,7 +908,7 @@
       "type": "array"
     },
     "extraContainers": {
-      "description": "Extra containers to add to the pod spec in the deployment of the cert-manager controller.\nFor example, to deploy the [aws_signing_helper](https://github.com/aws/rolesanywhere-credential-helper) (replacing the ARNs as relevant):\n\nextraEnv:\n  - name: AWS_EC2_METADATA_SERVICE_ENDPOINT\n  - value: http://127.0.0.1:9911\nextraContainers:\n  - name: rolesanywhere-credential-helper\n    image: public.ecr.aws/rolesanywhere/credential-helper:latest\n    command: [aws_signing_helper]\n    args:\n      - serve\n      - --private-key\n      - /etc/cert/tls.key\n      - --certificate\n      - /etc/cert/tls.crt\n      - --role-arn\n      - $ROLE_ARN\n      - --profile-arn\n      - $PROFILE_ARN\n      - --trust-anchor-arn\n      - $TRUST_ANCHOR_ARN\n    volumeMounts:\n      - name: cert\n        mountPath: /etc/cert/\n        readOnly: true\nvolumes:\n  - name: cert\n    secret:\n      secretName: cert",
+      "description": "Extra containers to add to the pod spec in the deployment of the cert-manager controller.\nFor example, to deploy the [aws_signing_helper](https://github.com/aws/rolesanywhere-credential-helper) (replacing the ARNs as relevant):\n\nextraEnv:\n  - name: AWS_EC2_METADATA_SERVICE_ENDPOINT\n    value: http://127.0.0.1:9911\nextraContainers:\n  - name: rolesanywhere-credential-helper\n    image: public.ecr.aws/rolesanywhere/credential-helper:latest\n    command: [aws_signing_helper]\n    args:\n      - serve\n      - --private-key\n      - /etc/cert/tls.key\n      - --certificate\n      - /etc/cert/tls.crt\n      - --role-arn\n      - $ROLE_ARN\n      - --profile-arn\n      - $PROFILE_ARN\n      - --trust-anchor-arn\n      - $TRUST_ANCHOR_ARN\n    volumeMounts:\n      - name: cert\n        mountPath: /etc/cert/\n        readOnly: true\nvolumes:\n  - name: cert\n    secret:\n      secretName: cert",
       "items": {
         "required": []
       },
@@ -600,7 +947,7 @@
       "properties": {
         "commonLabels": {
           "additionalProperties": true,
-          "description": "Labels to apply to all resources.\nPlease note that this does not add labels to the resources created dynamically by the controllers.\nFor these resources, you have to add the labels in the template in the cert-manager custom resource:\nFor example, podTemplate/ ingressTemplate in ACMEChallengeSolverHTTP01Ingress\nFor more information, see the [cert-manager documentation](https://cert-manager.io/docs/reference/api-docs/#acme.cert-manager.io/v1.ACMEChallengeSolverHTTP01Ingress).\nFor example, secretTemplate in CertificateSpec\nFor more information, see the [cert-manager documentation](https://cert-manager.io/docs/reference/api-docs/#cert-manager.io/v1.CertificateSpec).",
+          "description": "Labels to apply to all resources.\nThese labels are also applied to dynamically-created ACME HTTP01 solver resources\n(pods, services, ingresses, or Gateway API HTTPRoutes).\nThe following ACME identity label keys are reserved and will be\nsilently ignored on dynamically-created resources: acme.cert-manager.io/http-domain,\nacme.cert-manager.io/http-token, acme.cert-manager.io/http01-solver.\nFor per-Issuer-specific labels, use the HTTP01 ingress solver podTemplate and\ningressTemplate fields for pod/ingress resources, or the gatewayHTTPRoute\nsolver labels field for Gateway API HTTPRoute resources.\nThese override the chart's own labels but not podLabels, serviceLabels or\nserviceAccount.labels, and cannot change the selector labels on the Pods\nor on the Services the ServiceMonitor selects.",
           "required": [],
           "title": "commonLabels",
           "type": "object"
@@ -678,7 +1025,7 @@
           "properties": {
             "aggregateClusterRoles": {
               "default": true,
-              "description": "Aggregate ClusterRoles to Kubernetes default user-facing roles. For more information, see [User-facing roles](https://kubernetes.io/docs/reference/access-authn-authz/rbac/#user-facing-roles)",
+              "description": "Aggregate ClusterRoles to Kubernetes default user-facing roles. For more information, see [User-facing roles](https://kubernetes.io/docs/reference/access-authn-authz/rbac/#user-facing-roles).",
               "required": [],
               "title": "aggregateClusterRoles",
               "type": "boolean"
@@ -694,6 +1041,13 @@
           "required": [],
           "title": "rbac",
           "type": "object"
+        },
+        "runtimeClassName": {
+          "default": "",
+          "description": "A Kubernetes Runtime Class to apply to ACME HTTP01 solver pods, if required. For more information, see [Runtime Class](https://kubernetes.io/docs/concepts/containers/).\n\nFor example:\n  runtimeClassName: gvisor\n+docs:property",
+          "required": [],
+          "title": "runtimeClassName",
+          "type": "string"
         }
       },
       "required": [],
@@ -732,6 +1086,12 @@
           "required": [],
           "title": "repository",
           "type": "string"
+        },
+        "tag": {
+          "default": "v0.2.1",
+          "required": [],
+          "title": "tag",
+          "type": "string"
         }
       },
       "required": [],
@@ -744,6 +1104,15 @@
       "required": [],
       "title": "imageNamespace",
       "type": "string"
+    },
+    "imagePullSecrets": {
+      "description": "For Private docker registries, authentication is needed. Registry secrets are\napplied to the pod spec, so they take effect whether or not the chart\ncreates the ServiceAccount.",
+      "items": {
+        "required": []
+      },
+      "required": [],
+      "title": "imagePullSecrets",
+      "type": "array"
     },
     "imageRegistry": {
       "default": "quay.io",
@@ -768,7 +1137,7 @@
     },
     "livenessProbe": {
       "additionalProperties": true,
-      "description": "LivenessProbe settings for the controller container of the controller Pod.\n\nThis is enabled by default, in order to enable the clock-skew liveness probe that\nrestarts the controller in case of a skew between the system clock and the monotonic clock.\nLivenessProbe durations and thresholds are based on those used for the Kubernetes\ncontroller-manager. For more information see the following on the\n[Kubernetes GitHub repository](https://github.com/kubernetes/kubernetes/blob/806b30170c61a38fedd54cc9ede4cd6275a1ad3b/cmd/kubeadm/app/util/staticpod/utils.go#L241-L245)\n+docs:property",
+      "description": "LivenessProbe settings for the controller container of the controller Pod.\n\nThis is enabled by default, in order to enable the clock-skew liveness probe that\nrestarts the controller in case of a skew between the system clock and the monotonic clock.\nLivenessProbe durations and thresholds are based on those used for the Kubernetes\ncontroller-manager. For more information see the following on the\n[Kubernetes GitHub repository](https://github.com/kubernetes/kubernetes/blob/806b30170c61a38fedd54cc9ede4cd6275a1ad3b/cmd/kubeadm/app/util/staticpod/utils.go#L241-L245).\n+docs:property",
       "properties": {
         "enabled": {
           "default": true,
@@ -818,6 +1187,12 @@
       "title": "maxConcurrentChallenges",
       "type": "integer"
     },
+    "nameOverride": {
+      "default": "",
+      "required": [],
+      "title": "nameOverride",
+      "type": "string"
+    },
     "namespace": {
       "default": "",
       "description": "This namespace allows you to define where the services are installed into.\nIf not set then they use the namespace of the release.\nThis is helpful when installing cert manager as a chart dependency (sub chart).",
@@ -827,7 +1202,7 @@
     },
     "networkPolicy": {
       "additionalProperties": true,
-      "description": "Enables default network policies for cert-manager.\nThis provides a way for you to restrict network traffic\nbetween cert-manager components and other pods.\nFor more information, see [Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/)\nNOTE: an incorrect networkPolicy will cause traffic to be dropped",
+      "description": "Enables default network policies for cert-manager.\nThis provides a way for you to restrict network traffic\nbetween cert-manager components and other pods.\nFor more information, see [Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/).\nNOTE: an incorrect networkPolicy will cause traffic to be dropped",
       "properties": {
         "egress": {
           "description": "Egress rule for the cert-manager network policy. By default, it allows all\noutbound traffic to ports 80 and 443, as well as DNS ports.\n+docs:property",
@@ -952,6 +1327,20 @@
       "title": "podLabels",
       "type": "object"
     },
+    "podSecurityContext": {
+      "additionalProperties": true,
+      "description": "Security Context to be set on the vault-issuer Pod. For more information,\nsee [Configure a Security Context for a Pod or Container](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/).",
+      "required": [],
+      "title": "podSecurityContext",
+      "type": "object"
+    },
+    "priorityClassName": {
+      "default": "",
+      "description": "Configure the priority class of the pod. For more information, see\n[PriorityClass](https://kubernetes.io/docs/concepts/scheduling-eviction/pod-priority-preemption/#priorityclass).",
+      "required": [],
+      "title": "priorityClassName",
+      "type": "string"
+    },
     "prometheus": {
       "additionalProperties": true,
       "description": "+docs:section=Prometheus",
@@ -1008,13 +1397,6 @@
               "required": [],
               "title": "labels",
               "type": "object"
-            },
-            "path": {
-              "default": "/metrics",
-              "description": "The path to scrape for metrics.",
-              "required": [],
-              "title": "path",
-              "type": "string"
             },
             "prometheusInstance": {
               "default": "default",
@@ -1080,13 +1462,6 @@
               "title": "labels",
               "type": "object"
             },
-            "path": {
-              "default": "/metrics",
-              "description": "The path to scrape for metrics.",
-              "required": [],
-              "title": "path",
-              "type": "string"
-            },
             "prometheusInstance": {
               "default": "default",
               "description": "Specifies the `prometheus` label on the created ServiceMonitor. This is\nused when different Prometheus instances have label selectors matching\ndifferent ServiceMonitors.",
@@ -1099,13 +1474,6 @@
               "description": "The timeout before a metrics scrape fails.",
               "required": [],
               "title": "scrapeTimeout",
-              "type": "string"
-            },
-            "targetPort": {
-              "default": "http-metrics",
-              "description": "The target port to set on the ServiceMonitor. This must match the port that the\ncert-manager controller is listening on for metrics.\n+docs:type=string,integer",
-              "required": [],
-              "title": "targetPort",
               "type": "string"
             }
           },
@@ -1131,6 +1499,20 @@
       "required": [],
       "title": "resources",
       "type": "object"
+    },
+    "revisionHistoryLimit": {
+      "default": 10,
+      "description": "The number of old ReplicaSets to retain to allow rollback.\nIf set to 0, no old ReplicaSets are retained.\n+docs:type=number,null",
+      "required": [],
+      "title": "revisionHistoryLimit",
+      "type": "integer"
+    },
+    "runtimeClassName": {
+      "default": "",
+      "description": "A Kubernetes Runtime Class to apply to ACME HTTP01 solver pods, if required. For more information, see [Runtime Class](https://kubernetes.io/docs/concepts/containers/).\n\nFor example:\n  runtimeClassName: gvisor\n+docs:property",
+      "required": [],
+      "title": "runtimeClassName",
+      "type": "string"
     },
     "securityContext": {
       "additionalProperties": true,
@@ -1165,6 +1547,13 @@
       "additionalProperties": true,
       "description": "Override the \"cert-manager.name\" value, which is used to annotate some of\nthe resources that are created by this Chart (using \"app.kubernetes.io/name\").\nNOTE: There are some inconsistencies in the Helm chart when it comes to\nthese annotations (some resources use, e.g., \"cainjector.name\" which resolves\nto the value \"cainjector\").\n+docs:property\nnameOverride: \"my-cert-manager\"",
       "properties": {
+        "annotations": {
+          "additionalProperties": true,
+          "description": "Annotations to add to the ServiceAccount, for example to bind a cloud\nidentity to it.",
+          "required": [],
+          "title": "annotations",
+          "type": "object"
+        },
         "automountServiceAccountToken": {
           "default": true,
           "description": "Automount API credentials for a Service Account.",
@@ -1190,7 +1579,7 @@
       "properties": {
         "affinity": {
           "additionalProperties": true,
-          "description": "A Kubernetes Affinity, if required. For more information, see [Affinity v1 core](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.27/#affinity-v1-core).\nFor example:\n  affinity:\n    nodeAffinity:\n     requiredDuringSchedulingIgnoredDuringExecution:\n       nodeSelectorTerms:\n       - matchExpressions:\n         - key: foo.bar.com/role\n           operator: In\n           values:\n           - master",
+          "description": "A Kubernetes Affinity, if required. For more information, see [Affinity](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#affinity-and-anti-affinity).\nFor example:\n  affinity:\n    nodeAffinity:\n     requiredDuringSchedulingIgnoredDuringExecution:\n       nodeSelectorTerms:\n       - matchExpressions:\n         - key: foo.bar.com/role\n           operator: In\n           values:\n           - master",
           "required": [],
           "title": "affinity",
           "type": "object"
@@ -1388,10 +1777,17 @@
         },
         "resources": {
           "additionalProperties": true,
-          "description": "Resources to provide to the cert-manager controller pod.\n\nFor example:\n requests:\n   cpu: 10m\n   memory: 32Mi\n\nFor more information, see [Resource Management for Pods and Containers](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/).",
+          "description": "Resources to provide to the cert-manager startupapicheck pod.\n\nFor example:\n requests:\n   cpu: 10m\n   memory: 32Mi\n\nFor more information, see [Resource Management for Pods and Containers](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/).",
           "required": [],
           "title": "resources",
           "type": "object"
+        },
+        "runtimeClassName": {
+          "default": "",
+          "description": "A Kubernetes Runtime Class to apply to ACME HTTP01 solver pods, if required. For more information, see [Runtime Class](https://kubernetes.io/docs/concepts/containers/).\n\nFor example:\n  runtimeClassName: gvisor\n+docs:property",
+          "required": [],
+          "title": "runtimeClassName",
+          "type": "string"
         },
         "securityContext": {
           "additionalProperties": true,
@@ -1480,7 +1876,7 @@
           "type": "string"
         },
         "tolerations": {
-          "description": "A list of Kubernetes Tolerations, if required. For more information, see [Toleration v1 core](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.27/#toleration-v1-core).\n\nFor example:\n  tolerations:\n  - key: foo.bar.com/role\n    operator: Equal\n    value: master\n    effect: NoSchedule",
+          "description": "A list of Kubernetes Tolerations, if required. For more information, see [Tolerations](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/).\n\nFor example:\n  tolerations:\n  - key: foo.bar.com/role\n    operator: Equal\n    value: master\n    effect: NoSchedule",
           "items": {
             "required": []
           },
@@ -1519,7 +1915,7 @@
       "type": "object"
     },
     "tolerations": {
-      "description": "A list of Kubernetes Tolerations, if required. For more information, see [Toleration v1 core](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.27/#toleration-v1-core).\n\nFor example:\n  tolerations:\n  - key: foo.bar.com/role\n    operator: Equal\n    value: master\n    effect: NoSchedule",
+      "description": "A list of Kubernetes Tolerations, if required. For more information, see [Tolerations](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/).\n\nFor example:\n  tolerations:\n  - key: foo.bar.com/role\n    operator: Equal\n    value: master\n    effect: NoSchedule",
       "items": {
         "required": []
       },
@@ -1528,13 +1924,20 @@
       "type": "array"
     },
     "topologySpreadConstraints": {
-      "description": "A list of Kubernetes TopologySpreadConstraints, if required. For more information, see [Topology spread constraint v1 core](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.27/#topologyspreadconstraint-v1-core\n\nFor example:\n  topologySpreadConstraints:\n  - maxSkew: 2\n    topologyKey: topology.kubernetes.io/zone\n    whenUnsatisfiable: ScheduleAnyway\n    labelSelector:\n      matchLabels:\n        app.kubernetes.io/instance: cert-manager\n        app.kubernetes.io/component: controller",
+      "description": "A list of Kubernetes TopologySpreadConstraints, if required. For more information, see [Topology Spread Constraints](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/).\n\nFor example:\n  topologySpreadConstraints:\n  - maxSkew: 2\n    topologyKey: topology.kubernetes.io/zone\n    whenUnsatisfiable: ScheduleAnyway\n    labelSelector:\n      matchLabels:\n        app.kubernetes.io/instance: cert-manager\n        app.kubernetes.io/component: controller",
       "items": {
         "required": []
       },
       "required": [],
       "title": "topologySpreadConstraints",
       "type": "array"
+    },
+    "vault-issuer": {
+      "additionalProperties": true,
+      "description": "Values passed through to the vault-issuer sub-chart when\n`externalIssuers.vault` is true. For the available options, see\nhttps://github.com/cert-manager/vault-issuer/blob/main/deploy/charts/vault-issuer/README.md\n\n`vault-issuer.app.issuer.clusterResourceNamespace` must equal the namespace\ncert-manager reads ClusterIssuer Secrets from: `clusterResourceNamespace` if\nset, otherwise the release namespace. The sub-chart defaults it to\n`cert-manager`, so set it explicitly when installing anywhere else. The chart\nrefuses to render if the two disagree.\n\nFor example:\n vault-issuer:\n   app:\n     logLevel: 2\n     issuer:\n       clusterResourceNamespace: my-cert-manager-namespace",
+      "required": [],
+      "title": "vault-issuer",
+      "type": "object"
     },
     "volumeMounts": {
       "description": "Additional volume mounts to add to the cert-manager controller container.",
@@ -1560,7 +1963,7 @@
       "properties": {
         "affinity": {
           "additionalProperties": true,
-          "description": "A Kubernetes Affinity, if required. For more information, see [Affinity v1 core](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.27/#affinity-v1-core).\n\nFor example:\n  affinity:\n    nodeAffinity:\n     requiredDuringSchedulingIgnoredDuringExecution:\n       nodeSelectorTerms:\n       - matchExpressions:\n         - key: foo.bar.com/role\n           operator: In\n           values:\n           - master",
+          "description": "A Kubernetes Affinity, if required. For more information, see [Affinity](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#affinity-and-anti-affinity).\n\nFor example:\n  affinity:\n    nodeAffinity:\n     requiredDuringSchedulingIgnoredDuringExecution:\n       nodeSelectorTerms:\n       - matchExpressions:\n         - key: foo.bar.com/role\n           operator: In\n           values:\n           - master",
           "required": [],
           "title": "affinity",
           "type": "object"
@@ -1581,7 +1984,7 @@
         },
         "config": {
           "additionalProperties": true,
-          "description": "This is used to configure options for the webhook pod.\nThis allows setting options that would usually be provided using flags.\n\nIf `apiVersion` and `kind` are unspecified they default to the current latest\nversion (currently `webhook.config.cert-manager.io/v1alpha1`). You can pin\nthe version by specifying the `apiVersion` yourself.\n\nFor example:\n apiVersion: webhook.config.cert-manager.io/v1alpha1\n kind: WebhookConfiguration\n # The port that the webhook listens on for requests.\n # In GKE private clusters, by default Kubernetes apiservers are allowed to\n # talk to the cluster nodes only on 443 and 10250. Configuring\n # securePort: 10250 therefore will work out-of-the-box without needing to add firewall\n # rules or requiring NET_BIND_SERVICE capabilities to bind port numbers \u003c 1000.\n # This should be uncommented and set as a default by the chart once\n # the apiVersion of WebhookConfiguration graduates beyond v1alpha1.\n securePort: 10250\n # Configure the metrics server for TLS\n # See https://cert-manager.io/docs/devops-tips/prometheus-metrics/#tls\n metricsTLSConfig:\n   dynamic:\n     secretNamespace: \"cert-manager\"\n     secretName: \"cert-manager-metrics-ca\"\n     dnsNames:\n     - cert-manager-metrics",
+          "description": "This is used to configure options for the webhook pod.\nThis allows setting options that would usually be provided using flags.\n\nIf `apiVersion` and `kind` are unspecified they default to the current latest\nversion (currently `webhook.config.cert-manager.io/v1alpha1`). You can pin\nthe version by specifying the `apiVersion` yourself.\n\nFor example:\n apiVersion: webhook.config.cert-manager.io/v1alpha1\n kind: WebhookConfiguration\n # The port that the webhook listens on for requests.\n # In GKE private clusters, by default Kubernetes apiservers are allowed to\n # talk to the cluster nodes only on 443 and 10250. Configuring\n # securePort: 10250 therefore will work out-of-the-box without needing to add firewall\n # rules or requiring NET_BIND_SERVICE capabilities to bind port numbers \u003c 1000.\n # This should be uncommented and set as a default by the chart once\n # the apiVersion of WebhookConfiguration graduates beyond v1alpha1.\n securePort: 10250\n # Configure the metrics server for TLS\n # See https://cert-manager.io/docs/devops-tips/prometheus-metrics/#tls\n metricsTLSConfig:\n   dynamic:\n     secretNamespace: \"cert-manager\"\n     secretName: \"cert-manager-metrics-ca\"\n     dnsNames:\n     - cert-manager-metrics\n # Configure PEM size limits for certificate validation\n # Useful for certificates with many DNS names (e.g., Istio gateways with 100+ DNS names)\n pemSizeLimitsConfig:\n   maxCertificateSize: 36500     # Maximum size in bytes for individual certificates (default: 36500)\n   maxPrivateKeySize: 13000      # Maximum size in bytes for private keys (default: 13000)\n   maxChainLength: 95000         # Maximum size in bytes for certificate chains (default: 95000)\n   maxBundleSize: 330000         # Maximum size in bytes for certificate bundles (default: 330000)",
           "required": [],
           "title": "config",
           "type": "object"
@@ -1755,7 +2158,7 @@
         },
         "networkPolicy": {
           "additionalProperties": true,
-          "description": "Enables default network policies for webhooks.\nThis provides a way for you to restrict network traffic\nbetween cert-manager components and other pods.\nFor more information, see [Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/)\nNOTE: an incorrect networkPolicy will cause traffic to be dropped",
+          "description": "Enables default network policies for webhooks.\nThis provides a way for you to restrict network traffic\nbetween cert-manager components and other pods.\nFor more information, see [Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/).\nNOTE: an incorrect networkPolicy will cause traffic to be dropped",
           "properties": {
             "egress": {
               "description": "Egress rule for the webhook network policy. By default, it allows all\noutbound traffic to ports 80 and 443, as well as DNS ports.\n+docs:property",
@@ -1933,6 +2336,13 @@
           "title": "resources",
           "type": "object"
         },
+        "runtimeClassName": {
+          "default": "",
+          "description": "A Kubernetes Runtime Class to apply to ACME HTTP01 solver pods, if required. For more information, see [Runtime Class](https://kubernetes.io/docs/concepts/containers/).\n\nFor example:\n  runtimeClassName: gvisor\n+docs:property",
+          "required": [],
+          "title": "runtimeClassName",
+          "type": "string"
+        },
         "securePort": {
           "default": 10250,
           "description": "The port that the webhook listens on for requests.\nIn GKE private clusters, by default Kubernetes apiservers are allowed to\ntalk to the cluster nodes only on 443 and 10250. Configuring\nsecurePort: 10250, therefore will work out-of-the-box without needing to add firewall\nrules or requiring NET_BIND_SERVICE capabilities to bind port numbers \u003c1000.",
@@ -2023,7 +2433,7 @@
         },
         "strategy": {
           "additionalProperties": true,
-          "description": "The update strategy for the cert-manager webhook deployment.\nFor more information, see the [Kubernetes documentation](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#strategy)\n\nFor example:\n strategy:\n   type: RollingUpdate\n   rollingUpdate:\n     maxSurge: 0\n     maxUnavailable: 1",
+          "description": "The update strategy for the cert-manager webhook deployment.\nFor more information, see the [Kubernetes documentation](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#strategy).\n\nFor example:\n strategy:\n   type: RollingUpdate\n   rollingUpdate:\n     maxSurge: 0\n     maxUnavailable: 1",
           "required": [],
           "title": "strategy",
           "type": "object"
@@ -2036,7 +2446,7 @@
           "type": "integer"
         },
         "tolerations": {
-          "description": "A list of Kubernetes Tolerations, if required. For more information, see [Toleration v1 core](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.27/#toleration-v1-core).\n\nFor example:\n  tolerations:\n  - key: foo.bar.com/role\n    operator: Equal\n    value: master\n    effect: NoSchedule",
+          "description": "A list of Kubernetes Tolerations, if required. For more information, see [Tolerations](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/).\n\nFor example:\n  tolerations:\n  - key: foo.bar.com/role\n    operator: Equal\n    value: master\n    effect: NoSchedule",
           "items": {
             "required": []
           },
@@ -2045,7 +2455,7 @@
           "type": "array"
         },
         "topologySpreadConstraints": {
-          "description": "A list of Kubernetes TopologySpreadConstraints, if required. For more information, see [Topology spread constraint v1 core](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.27/#topologyspreadconstraint-v1-core).\n\nFor example:\n  topologySpreadConstraints:\n  - maxSkew: 2\n    topologyKey: topology.kubernetes.io/zone\n    whenUnsatisfiable: ScheduleAnyway\n    labelSelector:\n      matchLabels:\n        app.kubernetes.io/instance: cert-manager\n        app.kubernetes.io/component: controller",
+          "description": "A list of Kubernetes TopologySpreadConstraints, if required. For more information, see [Topology Spread Constraints](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/).\n\nFor example:\n  topologySpreadConstraints:\n  - maxSkew: 2\n    topologyKey: topology.kubernetes.io/zone\n    whenUnsatisfiable: ScheduleAnyway\n    labelSelector:\n      matchLabels:\n        app.kubernetes.io/instance: cert-manager\n        app.kubernetes.io/component: controller",
           "items": {
             "required": []
           },
