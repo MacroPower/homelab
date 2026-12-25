@@ -36,6 +36,19 @@
           "title": "existingServiceAccount",
           "type": "object"
         },
+        "gracefulStopMarginSeconds": {
+          "default": 30,
+          "required": [],
+          "title": "gracefulStopMarginSeconds",
+          "type": "integer"
+        },
+        "gracefulStopTimeout": {
+          "default": "auto",
+          "description": "## The Engine bounds its own stop with --graceful-stop-timeout (engine v1.0.0-beta.22 and later).\n  That budget has to end before the kubelet kills the Engine at terminationGracePeriodSeconds:\n  an Engine killed before it marks its cache as cleanly shut down discards the whole local\n  cache on its next start.\n  - \"auto\": terminationGracePeriodSeconds minus gracefulStopMarginSeconds. Not passed when\n    engine.args or engine.configJson already set it, or when engine.image.ref is set, since\n    that Engine may predate the flag; set a duration here for such an Engine.\n  - a duration, such as \"4m\": passed as it is.\n  - \"\": not passed; the Engine's config or its default (5m) applies.\n  A preStop hook runs inside the same grace period, before the Engine is signalled: add the\n  hook's longest run to gracefulStopMarginSeconds.",
+          "required": [],
+          "title": "gracefulStopTimeout",
+          "type": "string"
+        },
         "hostPath": {
           "additionalProperties": true,
           "description": "## HostPath Volume configuration\n",
@@ -455,6 +468,11 @@
           "title": "enabled",
           "type": "boolean"
         },
+        "token": {
+          "required": [],
+          "title": "token",
+          "type": "string"
+        },
         "url": {
           "default": "https://api.dagger.cloud/magicache",
           "required": [],
@@ -471,6 +489,35 @@
       "required": [],
       "title": "nameOverride",
       "type": "string"
+    },
+    "service": {
+      "additionalProperties": true,
+      "properties": {
+        "annotations": {
+          "additionalProperties": true,
+          "description": "## Additional service annotations",
+          "required": [],
+          "title": "annotations",
+          "type": "object"
+        },
+        "labels": {
+          "additionalProperties": true,
+          "description": "## Additional service labels",
+          "required": [],
+          "title": "labels",
+          "type": "object"
+        },
+        "type": {
+          "default": "ClusterIP",
+          "description": "## Kubernetes Service is created automatically when engine.port is defined\n\n## Service type (ClusterIP, NodePort, LoadBalancer)",
+          "required": [],
+          "title": "type",
+          "type": "string"
+        }
+      },
+      "required": [],
+      "title": "service",
+      "type": "object"
     }
   },
   "required": [],

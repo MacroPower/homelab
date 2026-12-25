@@ -15,6 +15,7 @@ schema Values:
         Global values are values that can be accessed from any chart or subchart by exactly the same name.
     magicache : ValuesMagicache, optional
     nameOverride : str, optional, default is ""
+    service : ValuesService, optional
     """
     [...str]: any
     engine?: ValuesEngine
@@ -22,6 +23,7 @@ schema Values:
     global?: ValuesGlobal
     magicache?: ValuesMagicache
     nameOverride?: str
+    service?: ValuesService
 
 schema ValuesEngine:
     r"""
@@ -50,6 +52,19 @@ schema ValuesEngine:
     env : [any], optional
         ## Customize Dagger Engine environment variables
     existingServiceAccount : ValuesEngineExistingServiceAccount, optional
+    gracefulStopMarginSeconds : int, optional, default is 30
+    gracefulStopTimeout : str, optional, default is "auto"
+        ## The Engine bounds its own stop with --graceful-stop-timeout (engine v1.0.0-beta.22 and later).
+          That budget has to end before the kubelet kills the Engine at terminationGracePeriodSeconds:
+          an Engine killed before it marks its cache as cleanly shut down discards the whole local
+          cache on its next start.
+          - "auto": terminationGracePeriodSeconds minus gracefulStopMarginSeconds. Not passed when
+            engine.args or engine.configJson already set it, or when engine.image.ref is set, since
+            that Engine may predate the flag; set a duration here for such an Engine.
+          - a duration, such as "4m": passed as it is.
+          - "": not passed; the Engine's config or its default (5m) applies.
+          A preStop hook runs inside the same grace period, before the Engine is signalled: add the
+          hook's longest run to gracefulStopMarginSeconds.
     hostPath : ValuesEngineHostPath, optional
         ## HostPath Volume configuration
 
@@ -95,6 +110,8 @@ schema ValuesEngine:
     args?: [any]
     env?: [any]
     existingServiceAccount?: ValuesEngineExistingServiceAccount
+    gracefulStopMarginSeconds?: int
+    gracefulStopTimeout?: str
     hostPath?: ValuesEngineHostPath
     image?: ValuesEngineImage
     imagePullSecrets?: [any]
@@ -415,9 +432,43 @@ schema ValuesMagicache:
     Attributes
     ----------
     enabled : bool, optional, default is False
+    token : str, optional
     url : str, optional, default is "https://api.dagger.cloud/magicache"
     """
     [...str]: any
     enabled?: bool
+    token?: str
     url?: str
+
+schema ValuesService:
+    r"""
+    ValuesService
+
+    Attributes
+    ----------
+    annotations : ValuesServiceAnnotations, optional
+        ## Additional service annotations
+    labels : ValuesServiceLabels, optional
+        ## Additional service labels
+    $type : str, optional, default is "ClusterIP"
+        ## Kubernetes Service is created automatically when engine.port is defined
+
+        ## Service type (ClusterIP, NodePort, LoadBalancer)
+    """
+    [...str]: any
+    annotations?: ValuesServiceAnnotations
+    labels?: ValuesServiceLabels
+    $type?: str
+
+schema ValuesServiceAnnotations:
+    r"""
+    ## Additional service annotations
+    """
+    [...str]: any
+
+schema ValuesServiceLabels:
+    r"""
+    ## Additional service labels
+    """
+    [...str]: any
 
