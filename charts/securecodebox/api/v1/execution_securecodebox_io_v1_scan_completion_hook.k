@@ -51,10 +51,14 @@ schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpec:
         ImagePullSecrets used to access private hooks images
     nodeSelector : {str:str}, default is Undefined, optional
         NodeSelector allows to specify a node selector, to control on which nodes you want a scan to run. See: https://kubernetes.io/docs/tasks/configure-pod-container/assign-pods-nodes/
+    podSecurityContext : ExecutionSecurecodeboxIoV1ScanCompletionHookSpecPodSecurityContext, default is Undefined, optional
+        pod security context
     priority : int, default is Undefined, optional
         Higher priority hooks run before low priority hooks. Within a priority class ReadAndWrite hooks are started before ReadOnly hooks, ReadAndWrite hooks wil be launched in serial, and ReadOnly hooks will be launched in parallel.
     resources : ExecutionSecurecodeboxIoV1ScanCompletionHookSpecResources, default is Undefined, optional
         resources
+    securityContext : ExecutionSecurecodeboxIoV1ScanCompletionHookSpecSecurityContext, default is Undefined, optional
+        security context
     serviceAccountName : str, default is Undefined, optional
         ServiceAccountName Name of the serviceAccount Name used. Should only be used if your hook needs specifc RBAC Access. Otherwise the hook is run using a "scan-completion-hook" service account. The service account should have at least "get" rights on scans.
     tolerations : [ExecutionSecurecodeboxIoV1ScanCompletionHookSpecTolerationsItems0], default is Undefined, optional
@@ -74,8 +78,10 @@ schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpec:
     imagePullPolicy?: str
     imagePullSecrets?: [ExecutionSecurecodeboxIoV1ScanCompletionHookSpecImagePullSecretsItems0]
     nodeSelector?: {str:str}
+    podSecurityContext?: ExecutionSecurecodeboxIoV1ScanCompletionHookSpecPodSecurityContext
     priority?: int = 0
     resources?: ExecutionSecurecodeboxIoV1ScanCompletionHookSpecResources
+    securityContext?: ExecutionSecurecodeboxIoV1ScanCompletionHookSpecSecurityContext
     serviceAccountName?: str
     tolerations?: [ExecutionSecurecodeboxIoV1ScanCompletionHookSpecTolerationsItems0]
     ttlSecondsAfterFinished?: int
@@ -859,7 +865,8 @@ schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecEnvItems0ValueFromConfigM
     Attributes
     ----------
     key : str, default is Undefined, required
-        The key to select.
+        The key to select from the ConfigMap's Data field.
+        Keys in the BinaryData field are not currently propagated to container env vars.
     name : str, default is Undefined, optional
         Name of the referent.
         This field is effectively required, but due to backwards compatibility is
@@ -976,6 +983,182 @@ schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecImagePullSecretsItems0:
     """
     name?: str = ""
 
+schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecPodSecurityContext:
+    r"""
+    PodSecurityContext sets the security context of the hook Pod.
+
+    Attributes
+    ----------
+    appArmorProfile : ExecutionSecurecodeboxIoV1ScanCompletionHookSpecPodSecurityContextAppArmorProfile, default is Undefined, optional
+        app armor profile
+    fsGroup : int, default is Undefined, optional
+        A special supplemental group that applies to all containers in a pod.
+        Some volume types allow the Kubelet to change the ownership of that volume
+        to be owned by the pod:
+
+        1. The owning GID will be the FSGroup
+        2.
+    fsGroupChangePolicy : str, default is Undefined, optional
+        fsGroupChangePolicy defines behavior of changing ownership and permission of the volume
+        before being exposed inside Pod. This field will only apply to
+        volume types which support fsGroup based ownership(and permissions).
+    runAsGroup : int, default is Undefined, optional
+        The GID to run the entrypoint of the container process.
+        Uses runtime default if unset.
+        May also be set in SecurityContext.  If set in both SecurityContext and
+        PodSecurityContext, the value specified in SecurityContext takes precedence
+        for that container.
+    runAsNonRoot : bool, default is Undefined, optional
+        Indicates that the container must run as a non-root user.
+        If true, the Kubelet will validate the image at runtime to ensure that it
+        does not run as UID 0 (root) and fail to start the container if it does.
+    runAsUser : int, default is Undefined, optional
+        The UID to run the entrypoint of the container process.
+        Defaults to user specified in image metadata if unspecified.
+        May also be set in SecurityContext.
+    seLinuxChangePolicy : str, default is Undefined, optional
+        seLinuxChangePolicy defines how the container's SELinux label is applied to all volumes used by the Pod.
+        It has no effect on nodes that do not support SELinux or to volumes does not support SELinux.
+        Valid values are "MountOption" and "Recursive".
+    seLinuxOptions : ExecutionSecurecodeboxIoV1ScanCompletionHookSpecPodSecurityContextSeLinuxOptions, default is Undefined, optional
+        se linux options
+    seccompProfile : ExecutionSecurecodeboxIoV1ScanCompletionHookSpecPodSecurityContextSeccompProfile, default is Undefined, optional
+        seccomp profile
+    supplementalGroups : [int], default is Undefined, optional
+        A list of groups applied to the first process run in each container, in
+        addition to the container's primary GID and fsGroup (if specified).
+    supplementalGroupsPolicy : str, default is Undefined, optional
+        Defines how supplemental groups of the first container processes are calculated.
+        Valid values are "Merge" and "Strict". If not specified, "Merge" is used.
+    sysctls : [ExecutionSecurecodeboxIoV1ScanCompletionHookSpecPodSecurityContextSysctlsItems0], default is Undefined, optional
+        Sysctls hold a list of namespaced sysctls used for the pod. Pods with unsupported
+        sysctls (by the container runtime) might fail to launch.
+        Note that this field cannot be set when spec.os.name is windows.
+    windowsOptions : ExecutionSecurecodeboxIoV1ScanCompletionHookSpecPodSecurityContextWindowsOptions, default is Undefined, optional
+        windows options
+    """
+    appArmorProfile?: ExecutionSecurecodeboxIoV1ScanCompletionHookSpecPodSecurityContextAppArmorProfile
+    fsGroup?: int
+    fsGroupChangePolicy?: str
+    runAsGroup?: int
+    runAsNonRoot?: bool
+    runAsUser?: int
+    seLinuxChangePolicy?: str
+    seLinuxOptions?: ExecutionSecurecodeboxIoV1ScanCompletionHookSpecPodSecurityContextSeLinuxOptions
+    seccompProfile?: ExecutionSecurecodeboxIoV1ScanCompletionHookSpecPodSecurityContextSeccompProfile
+    supplementalGroups?: [int]
+    supplementalGroupsPolicy?: str
+    sysctls?: [ExecutionSecurecodeboxIoV1ScanCompletionHookSpecPodSecurityContextSysctlsItems0]
+    windowsOptions?: ExecutionSecurecodeboxIoV1ScanCompletionHookSpecPodSecurityContextWindowsOptions
+
+schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecPodSecurityContextAppArmorProfile:
+    r"""
+    appArmorProfile is the AppArmor options to use by the containers in this pod.
+    Note that this field cannot be set when spec.os.name is windows.
+
+    Attributes
+    ----------
+    localhostProfile : str, default is Undefined, optional
+        localhostProfile indicates a profile loaded on the node that should be used.
+        The profile must be preconfigured on the node to work.
+        Must match the loaded name of the profile.
+        Must be set if and only if type is "Localhost".
+    $type : str, default is Undefined, required
+        type indicates which kind of AppArmor profile will be applied.
+        Valid options are:
+          Localhost - a profile pre-loaded on the node.
+          RuntimeDefault - the container runtime's default profile.
+          Unconfined - no AppArmor enforcement.
+    """
+    localhostProfile?: str
+    $type: str
+
+schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecPodSecurityContextSeLinuxOptions:
+    r"""
+    The SELinux context to be applied to all containers.
+    If unspecified, the container runtime will allocate a random SELinux context for each
+    container.  May also be set in SecurityContext.
+
+    Attributes
+    ----------
+    level : str, default is Undefined, optional
+        Level is SELinux level label that applies to the container.
+    role : str, default is Undefined, optional
+        Role is a SELinux role label that applies to the container.
+    $type : str, default is Undefined, optional
+        Type is a SELinux type label that applies to the container.
+    user : str, default is Undefined, optional
+        User is a SELinux user label that applies to the container.
+    """
+    level?: str
+    role?: str
+    $type?: str
+    user?: str
+
+schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecPodSecurityContextSeccompProfile:
+    r"""
+    The seccomp options to use by the containers in this pod.
+    Note that this field cannot be set when spec.os.name is windows.
+
+    Attributes
+    ----------
+    localhostProfile : str, default is Undefined, optional
+        localhostProfile indicates a profile defined in a file on the node should be used.
+        The profile must be preconfigured on the node to work.
+        Must be a descending path, relative to the kubelet's configured seccomp profile location.
+    $type : str, default is Undefined, required
+        type indicates which kind of seccomp profile will be applied.
+        Valid options are:
+
+        Localhost - a profile defined in a file on the node should be used.
+        RuntimeDefault - the container runtime default profile should be used.
+    """
+    localhostProfile?: str
+    $type: str
+
+schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecPodSecurityContextSysctlsItems0:
+    r"""
+    Sysctl defines a kernel parameter to be set
+
+    Attributes
+    ----------
+    name : str, default is Undefined, required
+        Name of a property to set
+    value : str, default is Undefined, required
+        Value of a property to set
+    """
+    name: str
+
+    value: str
+
+schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecPodSecurityContextWindowsOptions:
+    r"""
+    The Windows specific settings applied to all containers.
+    If unspecified, the options within a container's SecurityContext will be used.
+    If set in both SecurityContext and PodSecurityContext, the value specified in SecurityContext takes precedence.
+
+    Attributes
+    ----------
+    gmsaCredentialSpec : str, default is Undefined, optional
+        GMSACredentialSpec is where the GMSA admission webhook
+        (https://github.com/kubernetes-sigs/windows-gmsa) inlines the contents of the
+        GMSA credential spec named by the GMSACredentialSpecName field.
+    gmsaCredentialSpecName : str, default is Undefined, optional
+        GMSACredentialSpecName is the name of the GMSA credential spec to use.
+    hostProcess : bool, default is Undefined, optional
+        HostProcess determines if a container should be run as a 'Host Process' container.
+        All of a Pod's containers must have the same effective HostProcess value
+        (it is not allowed to have a mix of HostProcess containers and non-HostProcess containers).
+    runAsUserName : str, default is Undefined, optional
+        The UserName in Windows to run the entrypoint of the container process.
+        Defaults to the user specified in image metadata if unspecified.
+        May also be set in PodSecurityContext.
+    """
+    gmsaCredentialSpec?: str
+    gmsaCredentialSpecName?: str
+    hostProcess?: bool
+    runAsUserName?: str
+
 schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecResources:
     r"""
     Resources lets you control resource limits and requests for the parser container. See https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
@@ -1025,6 +1208,179 @@ schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecResourcesClaimsItems0:
 
     request?: str
 
+schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecSecurityContext:
+    r"""
+    SecurityContext is merged over the hook container's default security context: fields set here replace the defaults and the others keep them.
+
+    Attributes
+    ----------
+    allowPrivilegeEscalation : bool, default is Undefined, optional
+        AllowPrivilegeEscalation controls whether a process can gain more
+        privileges than its parent process. This bool directly controls if
+        the no_new_privs flag will be set on the container process.
+    appArmorProfile : ExecutionSecurecodeboxIoV1ScanCompletionHookSpecSecurityContextAppArmorProfile, default is Undefined, optional
+        app armor profile
+    capabilities : ExecutionSecurecodeboxIoV1ScanCompletionHookSpecSecurityContextCapabilities, default is Undefined, optional
+        capabilities
+    privileged : bool, default is Undefined, optional
+        Run container in privileged mode.
+        Processes in privileged containers are essentially equivalent to root on the host.
+        Defaults to false.
+        Note that this field cannot be set when spec.os.name is windows.
+    procMount : str, default is Undefined, optional
+        procMount denotes the type of proc mount to use for the containers.
+        The default value is Default which uses the container runtime defaults for
+        readonly paths and masked paths.
+        Note that this field cannot be set when spec.os.name is windows.
+    readOnlyRootFilesystem : bool, default is Undefined, optional
+        Whether this container has a read-only root filesystem.
+        Default is false.
+        Note that this field cannot be set when spec.os.name is windows.
+    runAsGroup : int, default is Undefined, optional
+        The GID to run the entrypoint of the container process.
+        Uses runtime default if unset.
+        May also be set in PodSecurityContext.  If set in both SecurityContext and
+        PodSecurityContext, the value specified in SecurityContext takes precedence.
+    runAsNonRoot : bool, default is Undefined, optional
+        Indicates that the container must run as a non-root user.
+        If true, the Kubelet will validate the image at runtime to ensure that it
+        does not run as UID 0 (root) and fail to start the container if it does.
+    runAsUser : int, default is Undefined, optional
+        The UID to run the entrypoint of the container process.
+        Defaults to user specified in image metadata if unspecified.
+        May also be set in PodSecurityContext.
+    seLinuxOptions : ExecutionSecurecodeboxIoV1ScanCompletionHookSpecSecurityContextSeLinuxOptions, default is Undefined, optional
+        se linux options
+    seccompProfile : ExecutionSecurecodeboxIoV1ScanCompletionHookSpecSecurityContextSeccompProfile, default is Undefined, optional
+        seccomp profile
+    windowsOptions : ExecutionSecurecodeboxIoV1ScanCompletionHookSpecSecurityContextWindowsOptions, default is Undefined, optional
+        windows options
+    """
+    allowPrivilegeEscalation?: bool
+    appArmorProfile?: ExecutionSecurecodeboxIoV1ScanCompletionHookSpecSecurityContextAppArmorProfile
+    capabilities?: ExecutionSecurecodeboxIoV1ScanCompletionHookSpecSecurityContextCapabilities
+    privileged?: bool
+    procMount?: str
+    readOnlyRootFilesystem?: bool
+    runAsGroup?: int
+    runAsNonRoot?: bool
+    runAsUser?: int
+    seLinuxOptions?: ExecutionSecurecodeboxIoV1ScanCompletionHookSpecSecurityContextSeLinuxOptions
+    seccompProfile?: ExecutionSecurecodeboxIoV1ScanCompletionHookSpecSecurityContextSeccompProfile
+    windowsOptions?: ExecutionSecurecodeboxIoV1ScanCompletionHookSpecSecurityContextWindowsOptions
+
+schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecSecurityContextAppArmorProfile:
+    r"""
+    appArmorProfile is the AppArmor options to use by this container. If set, this profile
+    overrides the pod's appArmorProfile.
+    Note that this field cannot be set when spec.os.name is windows.
+
+    Attributes
+    ----------
+    localhostProfile : str, default is Undefined, optional
+        localhostProfile indicates a profile loaded on the node that should be used.
+        The profile must be preconfigured on the node to work.
+        Must match the loaded name of the profile.
+        Must be set if and only if type is "Localhost".
+    $type : str, default is Undefined, required
+        type indicates which kind of AppArmor profile will be applied.
+        Valid options are:
+          Localhost - a profile pre-loaded on the node.
+          RuntimeDefault - the container runtime's default profile.
+          Unconfined - no AppArmor enforcement.
+    """
+    localhostProfile?: str
+    $type: str
+
+schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecSecurityContextCapabilities:
+    r"""
+    The capabilities to add/drop when running containers.
+    Defaults to the default set of capabilities granted by the container runtime.
+    Note that this field cannot be set when spec.os.name is windows.
+
+    Attributes
+    ----------
+    add : [str], default is Undefined, optional
+        Added capabilities
+    drop : [str], default is Undefined, optional
+        Removed capabilities
+    """
+    add?: [str]
+    drop?: [str]
+
+schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecSecurityContextSeLinuxOptions:
+    r"""
+    The SELinux context to be applied to the container.
+    If unspecified, the container runtime will allocate a random SELinux context for each
+    container.  May also be set in PodSecurityContext.
+
+    Attributes
+    ----------
+    level : str, default is Undefined, optional
+        Level is SELinux level label that applies to the container.
+    role : str, default is Undefined, optional
+        Role is a SELinux role label that applies to the container.
+    $type : str, default is Undefined, optional
+        Type is a SELinux type label that applies to the container.
+    user : str, default is Undefined, optional
+        User is a SELinux user label that applies to the container.
+    """
+    level?: str
+    role?: str
+    $type?: str
+    user?: str
+
+schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecSecurityContextSeccompProfile:
+    r"""
+    The seccomp options to use by this container. If seccomp options are
+    provided at both the pod & container level, the container options
+    override the pod options.
+    Note that this field cannot be set when spec.os.name is windows.
+
+    Attributes
+    ----------
+    localhostProfile : str, default is Undefined, optional
+        localhostProfile indicates a profile defined in a file on the node should be used.
+        The profile must be preconfigured on the node to work.
+        Must be a descending path, relative to the kubelet's configured seccomp profile location.
+    $type : str, default is Undefined, required
+        type indicates which kind of seccomp profile will be applied.
+        Valid options are:
+
+        Localhost - a profile defined in a file on the node should be used.
+        RuntimeDefault - the container runtime default profile should be used.
+    """
+    localhostProfile?: str
+    $type: str
+
+schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecSecurityContextWindowsOptions:
+    r"""
+    The Windows specific settings applied to all containers.
+    If unspecified, the options from the PodSecurityContext will be used.
+    If set in both SecurityContext and PodSecurityContext, the value specified in SecurityContext takes precedence.
+
+    Attributes
+    ----------
+    gmsaCredentialSpec : str, default is Undefined, optional
+        GMSACredentialSpec is where the GMSA admission webhook
+        (https://github.com/kubernetes-sigs/windows-gmsa) inlines the contents of the
+        GMSA credential spec named by the GMSACredentialSpecName field.
+    gmsaCredentialSpecName : str, default is Undefined, optional
+        GMSACredentialSpecName is the name of the GMSA credential spec to use.
+    hostProcess : bool, default is Undefined, optional
+        HostProcess determines if a container should be run as a 'Host Process' container.
+        All of a Pod's containers must have the same effective HostProcess value
+        (it is not allowed to have a mix of HostProcess containers and non-HostProcess containers).
+    runAsUserName : str, default is Undefined, optional
+        The UserName in Windows to run the entrypoint of the container process.
+        Defaults to the user specified in image metadata if unspecified.
+        May also be set in PodSecurityContext.
+    """
+    gmsaCredentialSpec?: str
+    gmsaCredentialSpecName?: str
+    hostProcess?: bool
+    runAsUserName?: str
+
 schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecTolerationsItems0:
     r"""
     The pod this Toleration is attached to tolerates any taint that matches
@@ -1040,7 +1396,7 @@ schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecTolerationsItems0:
         If the key is empty, operator must be Exists; this combination means to match all values and all keys.
     operator : str, default is Undefined, optional
         Operator represents a key's relationship to the value.
-        Valid operators are Exists and Equal. Defaults to Equal.
+        Valid operators are Exists, Equal, Lt, and Gt. Defaults to Equal.
         Exists is equivalent to wildcard for value, so that a pod can
         tolerate all taints of a particular category.
     tolerationSeconds : int, default is Undefined, optional
@@ -1063,9 +1419,13 @@ schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumeMountsItems0:
 
     Attributes
     ----------
+    bindMountOptions : [str], default is Undefined, optional
+        bindMountOptions is the list of additional bind mount options to apply when
+        mounting this volume into the container. Allowed values are noexec,
+        nodev, and nosuid. These are Linux mount options and have no effect on
+        Windows nodes.
     mountPath : str, default is Undefined, required
-        Path within the container at which the volume should be mounted.  Must
-        not contain ':'.
+        Path within the container at which the volume should be mounted.
     mountPropagation : str, default is Undefined, optional
         mountPropagation determines how mounts are propagated from the host
         to container and the other way around.
@@ -1089,6 +1449,7 @@ schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumeMountsItems0:
         Behaves similarly to SubPath but environment variable references $(VAR_NAME) are expanded using the container's environment.
         Defaults to "" (volume's root).
     """
+    bindMountOptions?: [str]
     mountPath: str
 
     mountPropagation?: str
@@ -1388,6 +1749,10 @@ schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0ConfigMap:
     defaultMode : int, default is Undefined, optional
         defaultMode is optional: mode bits used to set permissions on created files by default.
         Must be an octal value between 0000 and 0777 or a decimal value between 0 and 511.
+    defaultUser : int, default is Undefined, optional
+        defaultUser is Optional: The owner UID of the created files by default.
+        The defaultUser field is only used as a fallback when the item-level user field is unset.
+        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
     items : [ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0ConfigMapItemsItems0], default is Undefined, optional
         items if unspecified, each key-value pair in the Data field of the referenced
         ConfigMap will be projected into the volume as a file whose name is the
@@ -1402,6 +1767,7 @@ schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0ConfigMap:
         optional specify whether the ConfigMap or its keys must be defined
     """
     defaultMode?: int
+    defaultUser?: int
     items?: [ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0ConfigMapItemsItems0]
     name?: str = ""
     optional?: bool
@@ -1423,11 +1789,17 @@ schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0ConfigMapIte
         May not be an absolute path.
         May not contain the path element '..'.
         May not start with the string '..'.
+    user : int, default is Undefined, optional
+        user is Optional: The owner UID of the created file.
+        If specified, the item-level user field takes precedence over defaultUser.
+        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
     """
     key: str
 
     mode?: int
     path: str
+
+    user?: int
 
 schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0Csi:
     r"""
@@ -1486,10 +1858,15 @@ schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0DownwardAPI:
         Optional: mode bits to use on created files by default. Must be a
         Optional: mode bits used to set permissions on created files by default.
         Must be an octal value between 0000 and 0777 or a decimal value between 0 and 511.
+    defaultUser : int, default is Undefined, optional
+        defaultUser is Optional: The owner UID of the created files by default.
+        The defaultUser field is only used as a fallback when the item-level user field is unset.
+        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
     items : [ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0DownwardAPIItemsItems0], default is Undefined, optional
         Items is a list of downward API volume file
     """
     defaultMode?: int
+    defaultUser?: int
     items?: [ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0DownwardAPIItemsItems0]
 
 schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0DownwardAPIItemsItems0:
@@ -1508,12 +1885,17 @@ schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0DownwardAPII
         Required: Path is  the relative path name of the file to be created. Must not be absolute or contain the '..' path. Must be utf-8 encoded. The first item of the relative path must not start with '..'
     resourceFieldRef : ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0DownwardAPIItemsItems0ResourceFieldRef, default is Undefined, optional
         resource field ref
+    user : int, default is Undefined, optional
+        user is Optional: The owner UID of the created file.
+        If specified, the item-level user field takes precedence over defaultUser.
+        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
     """
     fieldRef?: ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0DownwardAPIItemsItems0FieldRef
     mode?: int
     path: str
 
     resourceFieldRef?: ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0DownwardAPIItemsItems0ResourceFieldRef
+    user?: int
 
 schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0DownwardAPIItemsItems0FieldRef:
     r"""
@@ -1562,11 +1944,16 @@ schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0EmptyDir:
         The default is "" which means to use the node's default medium.
         Must be an empty string (default) or Memory.
         More info: https://kubernetes.io/docs/concepts/storage/volumes#emptydir
+    mode : int, default is Undefined, optional
+        mode specifies the permission bits for the emptyDir directory, in numeric
+        notation (e.g., 0755, 01777). Must be a value between 0000 and 01777.
+        If not specified, defaults to 0777.
     sizeLimit : int | str, default is Undefined, optional
         sizeLimit is the total amount of local storage required for this EmptyDir volume.
         The size limit is also applicable for memory medium.
     """
     medium?: str
+    mode?: int
     sizeLimit?: int | str
 
     check:
@@ -1698,6 +2085,9 @@ schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0EphemeralVol
 schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0EphemeralVolumeClaimTemplateSpecResources:
     r"""
     resources represents the minimum resources the volume should have.
+    Users are allowed to specify resource requirements
+    that are lower than previous value but must still be higher than capacity recorded in the
+    status field of the claim.
 
     Attributes
     ----------
@@ -2092,7 +2482,7 @@ schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0PortworxVolu
     r"""
     portworxVolume represents a portworx volume attached and mounted on kubelets host machine.
     Deprecated: PortworxVolume is deprecated. All operations for the in-tree portworxVolume type
-    are redirected to the pxd.portworx.
+    are redirected to the pxd.portworx.com CSI driver.
 
     Attributes
     ----------
@@ -2120,11 +2510,16 @@ schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0Projected:
         defaultMode are the mode bits used to set permissions on created files by default.
         Must be an octal value between 0000 and 0777 or a decimal value between 0 and 511.
         YAML accepts both octal and decimal values, JSON requires decimal values for mode bits.
+    defaultUser : int, default is Undefined, optional
+        defaultUser is Optional: The owner UID of the created files by default.
+        The defaultUser field is only used as a fallback when the item-level user field is unset.
+        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
     sources : [ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0ProjectedSourcesItems0], default is Undefined, optional
         sources is the list of volume projections. Each entry in this list
         handles one source.
     """
     defaultMode?: int
+    defaultUser?: int
     sources?: [ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0ProjectedSourcesItems0]
 
 schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0ProjectedSourcesItems0:
@@ -2178,6 +2573,10 @@ schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0ProjectedSou
         Select all ClusterTrustBundles that match this signer name.
         Mutually-exclusive with name.  The contents of all selected
         ClusterTrustBundles will be unified and deduplicated.
+    user : int, default is Undefined, optional
+        user is Optional: The owner UID of the created file.
+        If specified, the item-level user field takes precedence over defaultUser.
+        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
     """
     labelSelector?: ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0ProjectedSourcesItems0ClusterTrustBundleLabelSelector
     name?: str
@@ -2185,6 +2584,7 @@ schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0ProjectedSou
     path: str
 
     signerName?: str
+    user?: int
 
 schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0ProjectedSourcesItems0ClusterTrustBundleLabelSelector:
     r"""
@@ -2269,11 +2669,17 @@ schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0ProjectedSou
         May not be an absolute path.
         May not contain the path element '..'.
         May not start with the string '..'.
+    user : int, default is Undefined, optional
+        user is Optional: The owner UID of the created file.
+        If specified, the item-level user field takes precedence over defaultUser.
+        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
     """
     key: str
 
     mode?: int
     path: str
+
+    user?: int
 
 schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0ProjectedSourcesItems0DownwardAPI:
     r"""
@@ -2302,12 +2708,17 @@ schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0ProjectedSou
         Required: Path is  the relative path name of the file to be created. Must not be absolute or contain the '..' path. Must be utf-8 encoded. The first item of the relative path must not start with '..'
     resourceFieldRef : ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0ProjectedSourcesItems0DownwardAPIItemsItems0ResourceFieldRef, default is Undefined, optional
         resource field ref
+    user : int, default is Undefined, optional
+        user is Optional: The owner UID of the created file.
+        If specified, the item-level user field takes precedence over defaultUser.
+        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
     """
     fieldRef?: ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0ProjectedSourcesItems0DownwardAPIItemsItems0FieldRef
     mode?: int
     path: str
 
     resourceFieldRef?: ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0ProjectedSourcesItems0DownwardAPIItemsItems0ResourceFieldRef
+    user?: int
 
 schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0ProjectedSourcesItems0DownwardAPIItemsItems0FieldRef:
     r"""
@@ -2383,6 +2794,16 @@ schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0ProjectedSou
         If omitted, kube-apiserver will set it to 86400(24 hours).
     signerName : str, default is Undefined, required
         Kubelet's generated CSRs will be addressed to this signer.
+    user : int, default is Undefined, optional
+        user is Optional: The owner UID of the created file.
+        If specified, the item-level user field takes precedence over defaultUser.
+        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
+    userAnnotations : {str:str}, default is Undefined, optional
+        userAnnotations allow pod authors to pass additional information to
+        the signer implementation.  Kubernetes does not restrict or validate this
+        metadata in any way.
+
+        These values are copied verbatim into the `spec.
     """
     certificateChainPath?: str
     credentialBundlePath?: str
@@ -2391,6 +2812,9 @@ schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0ProjectedSou
 
     maxExpirationSeconds?: int
     signerName: str
+
+    user?: int
+    userAnnotations?: {str:str}
 
 schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0ProjectedSourcesItems0Secret:
     r"""
@@ -2432,11 +2856,17 @@ schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0ProjectedSou
         May not be an absolute path.
         May not contain the path element '..'.
         May not start with the string '..'.
+    user : int, default is Undefined, optional
+        user is Optional: The owner UID of the created file.
+        If specified, the item-level user field takes precedence over defaultUser.
+        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
     """
     key: str
 
     mode?: int
     path: str
+
+    user?: int
 
 schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0ProjectedSourcesItems0ServiceAccountToken:
     r"""
@@ -2456,10 +2886,16 @@ schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0ProjectedSou
     path : str, default is Undefined, required
         path is the path relative to the mount point of the file to project the
         token into.
+    user : int, default is Undefined, optional
+        user is Optional: The owner UID of the created file.
+        If specified, the item-level user field takes precedence over defaultUser.
+        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
     """
     audience?: str
     expirationSeconds?: int
     path: str
+
+    user?: int
 
 schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0Quobyte:
     r"""
@@ -2634,6 +3070,10 @@ schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0Secret:
     defaultMode : int, default is Undefined, optional
         defaultMode is Optional: mode bits used to set permissions on created files by default.
         Must be an octal value between 0000 and 0777 or a decimal value between 0 and 511.
+    defaultUser : int, default is Undefined, optional
+        defaultUser is Optional: The owner UID of the created files by default.
+        The defaultUser field is only used as a fallback when the item-level user field is unset.
+        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
     items : [ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0SecretItemsItems0], default is Undefined, optional
         items If unspecified, each key-value pair in the Data field of the referenced
         Secret will be projected into the volume as a file whose name is the
@@ -2645,6 +3085,7 @@ schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0Secret:
         More info: https://kubernetes.io/docs/concepts/storage/volumes#secret
     """
     defaultMode?: int
+    defaultUser?: int
     items?: [ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0SecretItemsItems0]
     optional?: bool
     secretName?: str
@@ -2666,11 +3107,17 @@ schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0SecretItemsI
         May not be an absolute path.
         May not contain the path element '..'.
         May not start with the string '..'.
+    user : int, default is Undefined, optional
+        user is Optional: The owner UID of the created file.
+        If specified, the item-level user field takes precedence over defaultUser.
+        (Alpha) This field requires the AtomicWriteVolumeUserFields feature gate to be enabled.
     """
     key: str
 
     mode?: int
     path: str
+
+    user?: int
 
 schema ExecutionSecurecodeboxIoV1ScanCompletionHookSpecVolumesItems0Storageos:
     r"""
