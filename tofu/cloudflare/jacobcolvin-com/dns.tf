@@ -1,5 +1,22 @@
 # The git-proxy stack owns the go, git, tap, nur, and oci records, and the auth
 # stack owns the auth record.
+#
+# Spectrum owns the tui record. It creates the record from a Spectrum
+# application that sends SSH connections to the tui Worker, which the
+# macropower.github.io repository deploys. OpenTofu does not manage that
+# application, because cloudflare_spectrum_application sends Enterprise fields
+# that the API rejects on a Pro zone:
+# https://github.com/cloudflare/terraform-provider-cloudflare/issues/7543
+#
+# This command creates the application. "cf workers scripts search --name tui"
+# prints the Worker ID.
+#
+#   cf spectrum apps create --zone jacobcolvin.com --body '{
+#     "dns": {"type": "CNAME", "name": "tui.jacobcolvin.com"},
+#     "protocol": "tcp/22",
+#     "traffic_type": "worker",
+#     "origin_worker_id": "<worker id>"
+#   }'
 
 locals {
   # https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site
